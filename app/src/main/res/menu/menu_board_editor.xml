@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_route"
+        android:title="@string/board_action_route"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_engineering_report"
+        android:title="@string/board_action_engineering_report"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_reset_view"
+        android:title="@string/board_reset_view"
+        app:showAsAction="never" />
+</menu>
