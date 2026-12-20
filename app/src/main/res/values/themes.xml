@@ -1,0 +1,13 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Proto" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/green_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/green_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/green_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/green_primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/green_on_primary_container</item>
+    </style>
+
+    <style name="Theme.Proto" parent="Base.Theme.Proto" />
+</resources>

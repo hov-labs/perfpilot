@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <!-- Calm green palette (matches the presentation design). -->
+    <color name="green_primary">#2E7D4F</color>
+    <color name="green_primary_container">#C8EBD3</color>
+    <color name="green_on_primary_container">#00210F</color>
+    <color name="green_primary_dark">#8FD6A8</color>
+    <color name="green_primary_container_dark">#0F5132</color>
+    <color name="green_on_primary_container_dark">#C8EBD3</color>
+</resources>

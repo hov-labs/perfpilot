@@ -1,0 +1,262 @@
+<resources>
+    <!-- Screen titles -->
+    <string name="screen_my_projects">Мои проекты</string>
+    <string name="screen_new_project">Новый проект</string>
+    <string name="screen_workspace">Проект</string>
+    <string name="screen_parts_library">Библиотека деталей</string>
+    <string name="screen_parts_library_desc">Резисторы, конденсаторы, диоды, транзисторы, микросхемы и разъёмы</string>
+    <string name="screen_connections">Редактор соединений</string>
+    <string name="screen_connections_desc">Соедините выводы в цепи и проверьте неподключённые выводы</string>
+    <string name="screen_board_editor">Редактор платы</string>
+    <string name="screen_board_editor_desc">Авторасстановка, ручная правка, вид сверху и зеркальный вид снизу</string>
+    <string name="screen_preview_3d">3D-просмотр</string>
+    <string name="screen_preview_3d_desc">Простой 3D-вид компоновки</string>
+    <string name="preview3d_view_top">Сверху</string>
+    <string name="preview3d_view_bottom">Снизу</string>
+    <string name="preview3d_view_iso">Изометрия</string>
+    <string name="preview3d_reset">Сброс</string>
+    <string name="preview3d_disclaimer">Упрощённый просмотр компоновки — не заменяет точную проверку габаритов корпуса</string>
+    <string name="preview3d_hint_no_parts">Разместите детали в редакторе платы</string>
+    <string name="preview3d_description">3D-вид платы. Вращайте одним пальцем, масштабируйте двумя.</string>
+    <string name="screen_export_bom">Экспорт и список материалов</string>
+    <string name="screen_export_bom_desc">BOM, длины проводов, карта пайки, PDF 1:1, список точек для прозвонки</string>
+    <string name="screen_step_assembly">Пошаговая сборка</string>
+    <string name="screen_step_assembly_desc">По очереди подсвечивает деталь и точки пайки</string>
+
+    <!-- Actions -->
+    <string name="action_new_project">Новый проект</string>
+    <string name="action_create_project">Создать проект</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_cancel">Отмена</string>
+
+    <!-- My projects -->
+    <string name="empty_projects_title">Проектов пока нет</string>
+    <string name="empty_projects_hint">Создайте проект, чтобы выбрать плату и начать добавлять детали.</string>
+    <string name="project_item_details">%1$s · %2$s</string>
+    <string name="project_item_updated">Изменён %1$s</string>
+    <string name="delete_project_title">Удалить проект?</string>
+    <string name="delete_project_message">«%1$s» будет удалён вместе со всеми деталями и соединениями. Это действие нельзя отменить.</string>
+    <string name="settings_language">Язык</string>
+
+    <!-- Board -->
+    <string name="board_type_brown">Коричневая макетная</string>
+    <string name="board_type_green">Зелёная макетная</string>
+    <string name="board_type_etched">Травлёная односторонняя</string>
+    <string name="board_size_mm">%1$s × %2$s мм</string>
+
+    <!-- New project -->
+    <string name="hint_project_name">Название проекта</string>
+    <string name="label_board_type">Тип платы</string>
+    <string name="label_board_size">Размер платы</string>
+    <string name="size_50x70">5 × 7 см</string>
+    <string name="size_70x90">7 × 9 см</string>
+    <string name="size_100x150">10 × 15 см</string>
+    <string name="size_custom">Свой размер</string>
+    <string name="hint_width_mm">Ширина, мм</string>
+    <string name="hint_height_mm">Высота, мм</string>
+    <string name="custom_size_hint">От 25,4 до 500 мм по каждой стороне</string>
+
+    <!-- Errors -->
+    <string name="error_name_empty">Введите название проекта</string>
+    <string name="error_size_empty">Введите размер</string>
+    <string name="error_size_invalid">Некорректное число</string>
+    <string name="error_size_too_small">Минимум 25,4 мм</string>
+    <string name="error_size_too_large">Максимум 500 мм</string>
+    <string name="error_create_project">Не удалось создать проект</string>
+    <string name="error_load_projects">Не удалось загрузить проекты</string>
+    <string name="error_delete_project">Не удалось удалить проект</string>
+    <string name="error_project_not_found">Проект не найден</string>
+    <string name="error_load_templates">Не удалось загрузить библиотеку деталей</string>
+
+    <!-- Parts library -->
+    <string name="templates_empty">Библиотека пуста</string>
+    <string name="template_details">%1$s · %2$s · выводов: %3$d</string>
+    <string name="category_resistor">Резистор</string>
+    <string name="category_capacitor">Конденсатор</string>
+    <string name="category_diode">Диод</string>
+    <string name="category_led">Светодиод</string>
+    <string name="category_transistor">Транзистор</string>
+    <string name="category_ic">Микросхема</string>
+    <string name="category_connector">Разъём</string>
+    <string name="category_other">Прочее</string>
+
+    <!-- Board editor -->
+    <string name="board_view_top">Вид сверху</string>
+    <string name="board_view_bottom">Вид снизу</string>
+
+    <string name="stub_coming_soon">Появится на следующих этапах</string>
+
+    <!-- TASK-003: common -->
+    <string name="action_add">Добавить</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_edit">Изменить</string>
+    <string name="action_ok">OK</string>
+    <string name="error_save">Не удалось сохранить изменения</string>
+    <string name="error_number_non_negative">Введите число ≥ 0</string>
+    <string name="unit_volts">%1$s В</string>
+    <string name="unit_watts">%1$s Вт</string>
+    <string name="unit_milliamps">%1$s мА</string>
+
+    <!-- TASK-003: parts library (screen 3) -->
+    <string name="parts_tab_library">Библиотека</string>
+    <string name="parts_tab_project">В проекте (%1$d)</string>
+    <string name="hint_search_parts">Поиск по названию или коду</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_resistors">Резисторы</string>
+    <string name="filter_capacitors">Конденсаторы</string>
+    <string name="filter_diodes">Диоды / LED</string>
+    <string name="filter_transistors">Транзисторы</string>
+    <string name="filter_ics">Микросхемы</string>
+    <string name="filter_connectors">Разъёмы</string>
+    <string name="components_empty">В проекте пока нет деталей. Добавьте их из библиотеки.</string>
+    <string name="dialog_add_part_title">Добавить деталь</string>
+    <string name="dialog_edit_part_title">Изменить деталь</string>
+    <string name="hint_designator">Обозначение (R1, U1…)</string>
+    <string name="hint_value_label">Номинал (1 кОм, 100 нФ, NE555)</string>
+    <string name="hint_rated_voltage">Допустимое напряжение, В</string>
+    <string name="hint_rated_power">Допустимая мощность, Вт</string>
+    <string name="hint_expected_current">Ожидаемый ток, мА</string>
+    <string name="optional_params_hint">Напряжение, мощность и ток необязательны; пустое поле — 0.</string>
+    <string name="error_designator_empty">Введите обозначение</string>
+    <string name="error_designator_taken">Такое обозначение уже есть в проекте</string>
+    <string name="part_added">%1$s добавлен в проект</string>
+    <string name="component_title">%1$s · %2$s</string>
+    <string name="component_details">%1$s · выводов: %2$d</string>
+    <string name="delete_part_title">Удалить деталь?</string>
+    <string name="delete_part_message">%1$s и все его соединения будут удалены из проекта.</string>
+    <string name="action_to_connections">К соединениям</string>
+
+    <!-- TASK-003: connections editor (screen 4) -->
+    <string name="action_new_net">Новая цепь</string>
+    <string name="action_open_parts_library">Открыть библиотеку деталей</string>
+    <string name="action_to_board">На плату</string>
+    <string name="nets_empty_no_parts">Сначала добавьте детали в проект, затем соединяйте их выводы в цепи.</string>
+    <string name="nets_empty_no_nets">Цепей пока нет. Создайте цепь (например VCC, GND, OUT) и подключите к ней выводы.</string>
+    <string name="dialog_new_net_title">Новая цепь</string>
+    <string name="dialog_edit_net_title">Изменить цепь</string>
+    <string name="hint_net_name">Имя цепи (VCC, GND, OUT)</string>
+    <string name="label_net_type">Тип цепи</string>
+    <string name="net_type_power">Питание</string>
+    <string name="net_type_gnd">Земля</string>
+    <string name="net_type_signal">Сигнал</string>
+    <string name="net_type_high_current">Сильноточная</string>
+    <string name="net_type_sensitive">Чувствительная</string>
+    <string name="net_details_current">%1$s · %2$s мА</string>
+    <string name="net_no_pins">Выводы не подключены — нажмите, чтобы выбрать</string>
+    <string name="error_net_name_empty">Введите имя цепи</string>
+    <string name="error_net_name_taken">Цепь с таким именем уже есть</string>
+    <string name="delete_net_title">Удалить цепь?</string>
+    <string name="delete_net_message">Цепь %1$s будет удалена, её выводы станут неподключёнными.</string>
+    <string name="dialog_pins_title">Выводы цепи %1$s</string>
+    <string name="pins_group_header">%1$s (%2$s)</string>
+    <string name="pins_group_header_value">%1$s %2$s (%3$s)</string>
+    <string name="pin_in_other_net">%1$s — сейчас в %2$s</string>
+
+    <!-- TASK-003: schematic check -->
+    <string name="validation_title">Проверка схемы</string>
+    <string name="validation_summary">Ошибок: %1$d · Предупреждений: %2$d</string>
+    <string name="validation_passed">Проверка схемы пройдена</string>
+    <string name="validation_error_prefix">Ошибка: %1$s</string>
+    <string name="validation_warning_prefix">Предупреждение: %1$s</string>
+    <string name="issue_unconnected_pin">%1$s: вывод %2$s не подключён</string>
+    <string name="issue_single_pin_net">В цепи %1$s подключено выводов: %2$s (нужно минимум 2)</string>
+    <string name="issue_power_ground_short">Цепь %1$s замыкает питание на землю (КЗ)</string>
+    <string name="issue_led_no_resistor">%1$s подключён напрямую между %2$s и %3$s без токоограничивающего резистора</string>
+
+    <!-- TASK-004: board editor (screen 5) -->
+    <string name="board_canvas_description">Компоновка платы. Нажмите на деталь, чтобы выбрать, тяните, чтобы переместить, сведите пальцы для масштаба.</string>
+    <string name="board_hint_no_parts">Сначала добавьте детали в библиотеке деталей</string>
+    <string name="board_hint_nothing_placed">На плате пока нет деталей — нажмите «Расставить» или «Поместить все»</string>
+    <string name="board_metrics">На плате %1$d/%2$d · Перемычки: %3$s · Длина ≈ %4$s мм</string>
+    <string name="board_metrics_overlaps">Наложения: %1$d</string>
+    <string name="board_unplaced_count">Неразмещённые (%1$d)</string>
+    <string name="board_place_all">Поместить все</string>
+    <string name="board_select_hint">Нажмите на деталь на плате, чтобы выбрать её</string>
+    <string name="board_rotate">Повернуть 90°</string>
+    <string name="board_lock">Закрепить</string>
+    <string name="board_unlock">Открепить</string>
+    <string name="board_unplace">Снять с платы</string>
+    <string name="board_arrange">Расставить</string>
+    <string name="board_arrange_running">Подбираю расположение деталей…</string>
+    <string name="board_arrange_no_parts">Деталей пока нет — добавьте их в библиотеке</string>
+    <string name="board_arrange_all_locked">Все детали закреплены — открепите хотя бы одну, чтобы переставить</string>
+    <string name="board_arrange_failed_title">Не удалось расставить детали</string>
+    <string name="board_arrange_infeasible">Не получается разместить детали без наложений. Увеличьте плату или открепите детали, которые занимают место. Текущая раскладка не изменена.</string>
+    <string name="board_arrange_error">Авторасстановка остановилась с ошибкой. Текущая раскладка не изменена.</string>
+    <string name="board_arrange_cancelled">Авторасстановка отменена</string>
+    <string name="board_arrange_summary">Готово · Перемычки: %1$s → %2$s · Длина: %3$s → %4$s мм</string>
+    <string name="board_arrange_summary_new">Готово · Перемычки: %1$s · Длина: %2$s мм</string>
+    <string name="board_arrange_undo">Отменить</string>
+    <string name="board_arrange_undone">Прежняя раскладка восстановлена</string>
+    <string name="board_reset_view">Сбросить вид</string>
+    <string name="board_locked_cannot_rotate">Деталь закреплена — открепите её, чтобы повернуть</string>
+    <string name="board_locked_cannot_unplace">Деталь закреплена — открепите её, чтобы снять с платы</string>
+    <string name="board_rotate_out_of_bounds">После поворота деталь выйдет за край платы — сначала сдвиньте её</string>
+    <string name="board_no_free_space">На плате нет свободного места для этих деталей</string>
+    <string name="board_some_not_fitted">Не поместилось на плату деталей: %1$d</string>
+    <string name="board_save_failed">Не удалось сохранить положение на плате</string>
+
+    <!-- Трассировка и инженерный отчёт (Экран 5 и Экран 7) -->
+    <string name="board_action_route">Развести</string>
+    <string name="board_action_engineering_report">Инженерный отчёт</string>
+    <string name="board_route_no_placed">Сначала разместите детали на плате</string>
+    <string name="board_route_error">Не удалось построить маршруты</string>
+    <string name="board_route_summary">Сегментов: %1$d · Перемычек: %2$d · Длина нарезки: %3$s мм</string>
+    <string name="board_route_summary_partial">Сегментов: %1$d · Перемычек: %2$d · Нарезка: %3$s мм · Не разведено: %4$d</string>
+
+    <string name="eng_supply_voltage_hint">Напряжение питания (В)</string>
+    <string name="eng_recalculate">Пересчитать</string>
+    <string name="eng_section_findings">Замечания и проверки</string>
+    <string name="eng_section_currents">Ширина дорожек и сечение проводов (IPC-2221 / AWG)</string>
+    <string name="eng_no_issues">Инженерных замечаний по введённым параметрам не обнаружено.</string>
+    <string name="eng_no_nets">Цепи пока не заданы.</string>
+    <string name="eng_severity_error">ОШИБКА</string>
+    <string name="eng_severity_warning">ВНИМАНИЕ</string>
+    <string name="eng_cat_current">Ток</string>
+    <string name="eng_cat_thermal">Нагрев</string>
+    <string name="eng_cat_emc">ЭМС</string>
+    <string name="eng_cat_polarity">Полярность</string>
+    <string name="eng_cat_voltage">Напряжение</string>
+    <string name="eng_net_current_row">%1$s (%2$s мА): дорожка ≥ %3$s мм · AWG %4$d (%5$s мм²)</string>
+    <string name="eng_resistor_high_load">%1$s рассеивает ~%2$s Вт из %3$s Вт (загрузка %4$s%% &gt; 70%%)</string>
+    <string name="eng_heatsink_recommended">%1$s (%2$s) рассеивает ~%3$s Вт (&gt; %4$s Вт) — нужен радиатор или запас</string>
+    <string name="eng_thermal_clearance_low">Электролит %1$s в %3$s мм от греющейся детали %2$s (нужно ≥ %4$s мм)</string>
+    <string name="eng_missing_decoupling_cap">У микросхемы %1$s нет блокировочного конденсатора POWER–GND ближе %2$s мм</string>
+    <string name="eng_sensitive_net_too_long">Чувствительная цепь %1$s длиной %2$s мм (рекомендуется ≤ %3$s мм)</string>
+    <string name="eng_sensitive_near_high_current">Чувствительная цепь %1$s в %3$s мм от силовой %2$s (нужно ≥ %4$s мм)</string>
+    <string name="eng_reverse_polarity">Обратная полярность: вывод %2$s детали %1$s подключён к %3$s</string>
+    <string name="eng_voltage_exceeded">Питание %2$s В превышает допустимое напряжение %3$s В детали %1$s</string>
+    <string name="eng_electrolytic_voltage_margin_low">У электролита %1$s (%3$s В) запас &lt;20%% при питании %2$s В (нужно ≥ %4$s В)</string>
+
+    <!-- Экспорт, PDF 1:1, Карта пайки и прозвонка (Экран 7) -->
+    <string name="pdf_etched_title">Травлёная плата 1:1</string>
+    <string name="pdf_solder_map_title">Карта пайки (макетная плата)</string>
+    <string name="pdf_mirrored_note">Зеркальный вид снизу (сторона пайки)</string>
+    <string name="pdf_rotated_90">Повёрнуто на 90° для листа A4</string>
+    <string name="pdf_exceeds_a4_warning">Внимание: плата больше печатной области A4 в масштабе 1:1 и будет обрезана.</string>
+    <string name="pdf_calibration_ruler">Проверьте линейкой: 50 мм = масштаб 1:1</string>
+    <string name="pdf_scale_label">Масштаб: %1$s</string>
+    <string name="pdf_legend_bottom">Дорожка / провод снизу</string>
+    <string name="pdf_legend_jumper">Перемычка сверху</string>
+    <string name="pdf_bom_and_checks_title">BOM, длины проводов и прозвонка</string>
+
+    <string name="export_section_pdf">Экспорт PDF</string>
+    <string name="export_btn_solder_map">Карта пайки (PDF)</string>
+    <string name="export_btn_etched_1to1">PDF 1:1 для травления</string>
+    <string name="export_section_bom">Список материалов (BOM)</string>
+    <string name="export_empty_bom">В проекте пока нет деталей.</string>
+    <string name="export_section_wires">Провода и дорожки</string>
+    <string name="export_no_routes_yet">Маршруты пока не рассчитаны.</string>
+    <string name="export_wires_totals">Маршрут: %1$s мм · Нарезка: %2$s мм · Перемычек: %3$d</string>
+    <string name="export_wire_row">%1$s: %2$s мм → нарезка %3$s мм · П:%4$d · %5$s</string>
+    <string name="export_section_engineering">Инженерные проверки</string>
+    <string name="export_section_continuity">Проверка перед включением (мультиметр)</string>
+    <string name="export_empty_continuity">Добавьте соединения между выводами, чтобы сформировать пары прозвонки.</string>
+    <string name="continuity_short_tag">∞ Ом (нет КЗ)</string>
+    <string name="continuity_open_tag">0 Ом (обрыв)</string>
+    <string name="export_no_placed_parts">Сначала разместите детали на плате перед экспортом PDF</string>
+    <string name="export_routes_saved_status">Сохранённых сегментов маршрута: %1$d</string>
+    <string name="export_routes_missing_status">Маршруты не сохранены — разведём автоматически перед экспортом</string>
+    <string name="export_pdf_saved">PDF сохранён (стр.: %1$d)</string>
+    <string name="export_pdf_failed">Не удалось сохранить PDF-файл</string>
+</resources>

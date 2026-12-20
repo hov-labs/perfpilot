@@ -1,0 +1,264 @@
+<resources>
+    <string name="app_name" translatable="false">Proto</string>
+
+    <!-- Screen titles -->
+    <string name="screen_my_projects">My projects</string>
+    <string name="screen_new_project">New project</string>
+    <string name="screen_workspace">Project</string>
+    <string name="screen_parts_library">Parts library</string>
+    <string name="screen_parts_library_desc">Pick resistors, capacitors, diodes, transistors, ICs and connectors</string>
+    <string name="screen_connections">Connections editor</string>
+    <string name="screen_connections_desc">Connect pins into nets and check for unconnected pins</string>
+    <string name="screen_board_editor">Board editor</string>
+    <string name="screen_board_editor_desc">Auto-placement, manual edits, top and mirrored bottom view</string>
+    <string name="screen_preview_3d">3D preview</string>
+    <string name="screen_preview_3d_desc">Simple 3D view of the layout</string>
+    <string name="preview3d_view_top">Top</string>
+    <string name="preview3d_view_bottom">Bottom</string>
+    <string name="preview3d_view_iso">Isometric</string>
+    <string name="preview3d_reset">Reset</string>
+    <string name="preview3d_disclaimer">Simplified layout preview — it does not replace an exact check of package dimensions</string>
+    <string name="preview3d_hint_no_parts">Place parts in the board editor</string>
+    <string name="preview3d_description">3D view of the board. Drag with one finger to rotate, pinch to zoom.</string>
+    <string name="screen_export_bom">Export and BOM</string>
+    <string name="screen_export_bom_desc">Bill of materials, wire lengths, soldering map, 1:1 PDF, continuity test list</string>
+    <string name="screen_step_assembly">Step-by-step assembly</string>
+    <string name="screen_step_assembly_desc">Highlights each part and its solder points in order</string>
+
+    <!-- Actions -->
+    <string name="action_new_project">New project</string>
+    <string name="action_create_project">Create project</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- My projects -->
+    <string name="empty_projects_title">No projects yet</string>
+    <string name="empty_projects_hint">Create a project to choose a board and start adding parts.</string>
+    <string name="project_item_details">%1$s · %2$s</string>
+    <string name="project_item_updated">Updated %1$s</string>
+    <string name="delete_project_title">Delete project?</string>
+    <string name="delete_project_message">"%1$s" and all its parts and connections will be deleted. This cannot be undone.</string>
+    <string name="settings_language">Language</string>
+
+    <!-- Board -->
+    <string name="board_type_brown">Brown perfboard</string>
+    <string name="board_type_green">Green perfboard</string>
+    <string name="board_type_etched">Etched single-sided PCB</string>
+    <string name="board_size_mm">%1$s × %2$s mm</string>
+
+    <!-- New project -->
+    <string name="hint_project_name">Project name</string>
+    <string name="label_board_type">Board type</string>
+    <string name="label_board_size">Board size</string>
+    <string name="size_50x70">5 × 7 cm</string>
+    <string name="size_70x90">7 × 9 cm</string>
+    <string name="size_100x150">10 × 15 cm</string>
+    <string name="size_custom">Custom</string>
+    <string name="hint_width_mm">Width, mm</string>
+    <string name="hint_height_mm">Height, mm</string>
+    <string name="custom_size_hint">From 25.4 to 500 mm per side</string>
+
+    <!-- Errors -->
+    <string name="error_name_empty">Enter a project name</string>
+    <string name="error_size_empty">Enter a size</string>
+    <string name="error_size_invalid">Not a valid number</string>
+    <string name="error_size_too_small">Minimum is 25.4 mm</string>
+    <string name="error_size_too_large">Maximum is 500 mm</string>
+    <string name="error_create_project">Could not create the project</string>
+    <string name="error_load_projects">Could not load projects</string>
+    <string name="error_delete_project">Could not delete the project</string>
+    <string name="error_project_not_found">Project not found</string>
+    <string name="error_load_templates">Could not load the parts library</string>
+
+    <!-- Parts library -->
+    <string name="templates_empty">The library is empty</string>
+    <string name="template_details">%1$s · %2$s · pins: %3$d</string>
+    <string name="category_resistor">Resistor</string>
+    <string name="category_capacitor">Capacitor</string>
+    <string name="category_diode">Diode</string>
+    <string name="category_led">LED</string>
+    <string name="category_transistor">Transistor</string>
+    <string name="category_ic">IC</string>
+    <string name="category_connector">Connector</string>
+    <string name="category_other">Other</string>
+
+    <!-- Board editor -->
+    <string name="board_view_top">Top view</string>
+    <string name="board_view_bottom">Bottom view</string>
+
+    <string name="stub_coming_soon">Coming in a later stage</string>
+
+    <!-- TASK-003: common -->
+    <string name="action_add">Add</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_ok">OK</string>
+    <string name="error_save">Could not save changes</string>
+    <string name="error_number_non_negative">Enter a number ≥ 0</string>
+    <string name="unit_volts">%1$s V</string>
+    <string name="unit_watts">%1$s W</string>
+    <string name="unit_milliamps">%1$s mA</string>
+
+    <!-- TASK-003: parts library (screen 3) -->
+    <string name="parts_tab_library">Library</string>
+    <string name="parts_tab_project">In project (%1$d)</string>
+    <string name="hint_search_parts">Search by name or code</string>
+    <string name="filter_all">All</string>
+    <string name="filter_resistors">Resistors</string>
+    <string name="filter_capacitors">Capacitors</string>
+    <string name="filter_diodes">Diodes / LED</string>
+    <string name="filter_transistors">Transistors</string>
+    <string name="filter_ics">ICs</string>
+    <string name="filter_connectors">Connectors</string>
+    <string name="components_empty">No parts in the project yet. Add them from the library.</string>
+    <string name="dialog_add_part_title">Add part</string>
+    <string name="dialog_edit_part_title">Edit part</string>
+    <string name="hint_designator">Designator (R1, U1…)</string>
+    <string name="hint_value_label">Value (1 kΩ, 100 nF, NE555)</string>
+    <string name="hint_rated_voltage">Rated voltage, V</string>
+    <string name="hint_rated_power">Rated power, W</string>
+    <string name="hint_expected_current">Expected current, mA</string>
+    <string name="optional_params_hint">Voltage, power and current are optional; leave empty for 0.</string>
+    <string name="error_designator_empty">Enter a designator</string>
+    <string name="error_designator_taken">This designator is already used in the project</string>
+    <string name="part_added">%1$s added to the project</string>
+    <string name="component_title">%1$s · %2$s</string>
+    <string name="component_details">%1$s · pins: %2$d</string>
+    <string name="delete_part_title">Delete part?</string>
+    <string name="delete_part_message">%1$s and its connections will be removed from the project.</string>
+    <string name="action_to_connections">To connections</string>
+
+    <!-- TASK-003: connections editor (screen 4) -->
+    <string name="action_new_net">New net</string>
+    <string name="action_open_parts_library">Open parts library</string>
+    <string name="action_to_board">To the board</string>
+    <string name="nets_empty_no_parts">Add parts to the project first, then connect their pins into nets.</string>
+    <string name="nets_empty_no_nets">No nets yet. Create a net (e.g. VCC, GND, OUT) and connect pins to it.</string>
+    <string name="dialog_new_net_title">New net</string>
+    <string name="dialog_edit_net_title">Edit net</string>
+    <string name="hint_net_name">Net name (VCC, GND, OUT)</string>
+    <string name="label_net_type">Net type</string>
+    <string name="net_type_power">Power</string>
+    <string name="net_type_gnd">Ground</string>
+    <string name="net_type_signal">Signal</string>
+    <string name="net_type_high_current">High current</string>
+    <string name="net_type_sensitive">Sensitive</string>
+    <string name="net_details_current">%1$s · %2$s mA</string>
+    <string name="net_no_pins">No pins connected — tap to choose pins</string>
+    <string name="error_net_name_empty">Enter a net name</string>
+    <string name="error_net_name_taken">A net with this name already exists</string>
+    <string name="delete_net_title">Delete net?</string>
+    <string name="delete_net_message">Net %1$s will be deleted and its pins will become unconnected.</string>
+    <string name="dialog_pins_title">Pins of net %1$s</string>
+    <string name="pins_group_header">%1$s (%2$s)</string>
+    <string name="pins_group_header_value">%1$s %2$s (%3$s)</string>
+    <string name="pin_in_other_net">%1$s — now in %2$s</string>
+
+    <!-- TASK-003: schematic check -->
+    <string name="validation_title">Schematic check</string>
+    <string name="validation_summary">Errors: %1$d · Warnings: %2$d</string>
+    <string name="validation_passed">Schematic check passed</string>
+    <string name="validation_error_prefix">Error: %1$s</string>
+    <string name="validation_warning_prefix">Warning: %1$s</string>
+    <string name="issue_unconnected_pin">%1$s pin %2$s is not connected</string>
+    <string name="issue_single_pin_net">Net %1$s has only %2$s pin(s) connected</string>
+    <string name="issue_power_ground_short">Net %1$s shorts power to ground</string>
+    <string name="issue_led_no_resistor">%1$s is connected directly between %2$s and %3$s without a current-limiting resistor</string>
+
+    <!-- TASK-004: board editor (screen 5) -->
+    <string name="board_canvas_description">Board layout. Tap a part to select it, drag to move, pinch to zoom.</string>
+    <string name="board_hint_no_parts">Add parts in the parts library first</string>
+    <string name="board_hint_nothing_placed">No parts on the board yet — use “Arrange” or “Place all”</string>
+    <string name="board_metrics">Placed %1$d/%2$d · Jumpers: %3$s · Wires ≈ %4$s mm</string>
+    <string name="board_metrics_overlaps">Overlaps: %1$d</string>
+    <string name="board_unplaced_count">Unplaced (%1$d)</string>
+    <string name="board_place_all">Place all</string>
+    <string name="board_select_hint">Tap a part on the board to select it</string>
+    <string name="board_rotate">Rotate 90°</string>
+    <string name="board_lock">Lock</string>
+    <string name="board_unlock">Unlock</string>
+    <string name="board_unplace">Remove from board</string>
+    <string name="board_arrange">Arrange</string>
+    <string name="board_arrange_running">Searching for a good layout…</string>
+    <string name="board_arrange_no_parts">There are no parts yet — add them in the parts library</string>
+    <string name="board_arrange_all_locked">All parts are locked — unlock at least one to rearrange</string>
+    <string name="board_arrange_failed_title">Could not arrange the parts</string>
+    <string name="board_arrange_infeasible">There is no layout without overlaps. Use a larger board or unlock parts that take up the space. The current layout is unchanged.</string>
+    <string name="board_arrange_error">Auto-placement stopped with an error. The current layout is unchanged.</string>
+    <string name="board_arrange_cancelled">Auto-placement cancelled</string>
+    <string name="board_arrange_summary">Done · Jumpers: %1$s → %2$s · Length: %3$s → %4$s mm</string>
+    <string name="board_arrange_summary_new">Done · Jumpers: %1$s · Length: %2$s mm</string>
+    <string name="board_arrange_undo">Undo</string>
+    <string name="board_arrange_undone">The previous layout is restored</string>
+    <string name="board_reset_view">Reset view</string>
+    <string name="board_locked_cannot_rotate">The part is locked — unlock it to rotate</string>
+    <string name="board_locked_cannot_unplace">The part is locked — unlock it to remove it from the board</string>
+    <string name="board_rotate_out_of_bounds">After rotation the part would leave the board — move it first</string>
+    <string name="board_no_free_space">No free space on the board for these parts</string>
+    <string name="board_some_not_fitted">Parts that did not fit on the board: %1$d</string>
+    <string name="board_save_failed">Could not save the board position</string>
+
+    <!-- Routing & Engineering report (Screen 5 & Screen 7) -->
+    <string name="board_action_route">Route</string>
+    <string name="board_action_engineering_report">Engineering report</string>
+    <string name="board_route_no_placed">Place parts on the board before routing</string>
+    <string name="board_route_error">Could not build routes</string>
+    <string name="board_route_summary">Segments: %1$d · Jumpers: %2$d · Cut wires: %3$s mm</string>
+    <string name="board_route_summary_partial">Segments: %1$d · Jumpers: %2$d · Cut: %3$s mm · Unrouted: %4$d</string>
+
+    <string name="eng_supply_voltage_hint">Supply voltage (V)</string>
+    <string name="eng_recalculate">Recalculate</string>
+    <string name="eng_section_findings">Checks and warnings</string>
+    <string name="eng_section_currents">Trace width and wire gauge (IPC-2221 / AWG)</string>
+    <string name="eng_no_issues">No engineering issues detected for the entered values.</string>
+    <string name="eng_no_nets">No nets defined yet.</string>
+    <string name="eng_severity_error">ERROR</string>
+    <string name="eng_severity_warning">WARN</string>
+    <string name="eng_cat_current">Current</string>
+    <string name="eng_cat_thermal">Thermal</string>
+    <string name="eng_cat_emc">EMC</string>
+    <string name="eng_cat_polarity">Polarity</string>
+    <string name="eng_cat_voltage">Voltage</string>
+    <string name="eng_net_current_row">%1$s (%2$s mA): trace ≥ %3$s mm · AWG %4$d (%5$s mm²)</string>
+    <string name="eng_resistor_high_load">%1$s dissipates ~%2$s W of %3$s W rated (%4$s%% load &gt; 70%%)</string>
+    <string name="eng_heatsink_recommended">%1$s (%2$s) dissipates ~%3$s W (&gt; %4$s W) — heatsink or derating recommended</string>
+    <string name="eng_thermal_clearance_low">Electrolytic %1$s is %3$s mm from hot %2$s (keep ≥ %4$s mm)</string>
+    <string name="eng_missing_decoupling_cap">IC %1$s has no POWER–GND decoupling capacitor within %2$s mm</string>
+    <string name="eng_sensitive_net_too_long">Sensitive net %1$s is %2$s mm long (recommended ≤ %3$s mm)</string>
+    <string name="eng_sensitive_near_high_current">Sensitive net %1$s passes %3$s mm from high-current %2$s (keep ≥ %4$s mm)</string>
+    <string name="eng_reverse_polarity">%1$s pin %2$s is connected in reverse polarity to %3$s</string>
+    <string name="eng_voltage_exceeded">%1$s rated max %3$s V is exceeded by %2$s V supply</string>
+    <string name="eng_electrolytic_voltage_margin_low">Electrolytic %1$s (%3$s V) has &lt;20%% margin for %2$s V supply (need ≥ %4$s V)</string>
+
+    <!-- Export, PDF 1:1, Solder Map & Multimeter Checklist (Screen 7) -->
+    <string name="pdf_etched_title">1:1 Etched PCB</string>
+    <string name="pdf_solder_map_title">Perfboard Solder Map</string>
+    <string name="pdf_mirrored_note">Mirrored bottom view (copper side)</string>
+    <string name="pdf_rotated_90">Rotated 90° to fit A4</string>
+    <string name="pdf_exceeds_a4_warning">Warning: board exceeds A4 printable area at 1:1 scale and will be clipped.</string>
+    <string name="pdf_calibration_ruler">Check with ruler: 50 mm = 1:1 scale</string>
+    <string name="pdf_scale_label">Scale: %1$s</string>
+    <string name="pdf_legend_bottom">Bottom trace / wire</string>
+    <string name="pdf_legend_jumper">Top jumper wire</string>
+    <string name="pdf_bom_and_checks_title">BOM, Wire Lengths &amp; Pre-Power Check</string>
+
+    <string name="export_section_pdf">Export PDF</string>
+    <string name="export_btn_solder_map">Solder map (PDF)</string>
+    <string name="export_btn_etched_1to1">PDF 1:1 for etching</string>
+    <string name="export_section_bom">Bill of Materials (BOM)</string>
+    <string name="export_empty_bom">No components in this project yet.</string>
+    <string name="export_section_wires">Wires and traces</string>
+    <string name="export_no_routes_yet">Routes have not been computed yet.</string>
+    <string name="export_wires_totals">Route: %1$s mm · Cut total: %2$s mm · Jumpers: %3$d</string>
+    <string name="export_wire_row">%1$s: %2$s mm → cut %3$s mm · J:%4$d · %5$s</string>
+    <string name="export_section_engineering">Engineering checks</string>
+    <string name="export_section_continuity">Pre-power check (multimeter)</string>
+    <string name="export_empty_continuity">Connect at least one net with 2+ pins to generate test pairs.</string>
+    <string name="continuity_short_tag">∞ Ω (no short)</string>
+    <string name="continuity_open_tag">0 Ω (continuity)</string>
+    <string name="export_no_placed_parts">Place components on the board before exporting PDF</string>
+    <string name="export_routes_saved_status">Saved route segments: %1$d</string>
+    <string name="export_routes_missing_status">No saved routes — will route automatically before export</string>
+    <string name="export_pdf_saved">PDF exported (%1$d page(s))</string>
+    <string name="export_pdf_failed">Could not save the PDF file</string>
+</resources>
