@@ -26,6 +26,8 @@ public class BoardGLSurfaceView extends GLSurfaceView {
     private final Board3DRenderer renderer;
     private final ScaleGestureDetector scaleDetector;
     private final float density;
+    /** Component models from {@code assets/models/}, parsed once per process (ADR-009). */
+    private final ObjModelCache models;
 
     private float lastX;
     private float lastY;
@@ -45,6 +47,7 @@ public class BoardGLSurfaceView extends GLSurfaceView {
     public BoardGLSurfaceView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
+        models = ObjModelCache.shared(context);
         int background = MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorSurface, 0xFFF4F7F4);
         setEGLContextClientVersion(2);
@@ -73,7 +76,7 @@ public class BoardGLSurfaceView extends GLSurfaceView {
         queueEvent(() -> {
             Board3DScene scene;
             try {
-                scene = Board3DSceneBuilder.build(details);
+                scene = Board3DSceneBuilder.build(details, models);
             } catch (RuntimeException e) {
                 return;
             }

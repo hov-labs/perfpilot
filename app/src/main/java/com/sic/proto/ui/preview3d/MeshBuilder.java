@@ -5,19 +5,25 @@ import androidx.annotation.NonNull;
 import java.util.Arrays;
 
 /**
- * Growable triangle list with interleaved {@code position(3) · normal(3) · color(3)} floats
- * (drawn with {@code GL_TRIANGLES}). Primitive helpers: boxes, oriented boxes, horizontal quads,
- * cylinders along any axis, domes. Pure Java; also tracks the bounds of everything added.
+ * Growable triangle list with interleaved {@code position(3) · normal(3) · color(3) · specular(1)}
+ * floats (drawn with {@code GL_TRIANGLES}). Primitive helpers: boxes, oriented boxes, horizontal
+ * quads, cylinders along any axis, domes, rotated copies of {@link ObjModel}s. Pure Java; also
+ * tracks the bounds of everything added.
  */
 final class MeshBuilder {
 
-    static final int FLOATS_PER_VERTEX = 9;
+    static final int FLOATS_PER_VERTEX = 10;
+    /** Specular strength of plain (painted / plastic / fiber) surfaces. */
+    static final float DEFAULT_SPECULAR = 0.12f;
+    /** Specular strength of metal: leads, copper, tin, solder. */
+    static final float METAL_SPECULAR = 0.9f;
 
     private float[] data = new float[FLOATS_PER_VERTEX * 4096];
     private int size;
     private float r = 1f;
     private float g = 1f;
     private float b = 1f;
+    private float spec = DEFAULT_SPECULAR;
 
     float minX = Float.POSITIVE_INFINITY;
     float minY = Float.POSITIVE_INFINITY;
@@ -28,14 +34,33 @@ final class MeshBuilder {
     /** Largest distance of any vertex from the origin. */
     float maxRadius;
 
+    /** Plain (non-metal) color. */
     void color(float red, float green, float blue) {
+        color(red, green, blue, DEFAULT_SPECULAR);
+    }
+
+    void color(float red, float green, float blue, float specular) {
         r = red;
         g = green;
         b = blue;
+        spec = specular;
     }
 
     void color(@NonNull float[] rgb) {
         color(rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** Metal color with a strong highlight. */
+    void metal(@NonNull float[] rgb) {
+        color(rgb[0], rgb[1], rgb[2], METAL_SPECULAR);
+    }
+
+    /** Grows the buffer once for {@code extraVertices} more vertices (avoids repeated doubling). */
+    void ensureCapacity(int extraVertices) {
+        long need = size + (long) extraVertices * FLOATS_PER_VERTEX;
+        if (need > data.length && need < Integer.MAX_VALUE) {
+            data = Arrays.copyOf(data, (int) need);
+        }
     }
 
     int vertexCount() {
@@ -60,6 +85,7 @@ final class MeshBuilder {
         data[size++] = r;
         data[size++] = g;
         data[size++] = b;
+        data[size++] = spec;
         if (x < minX) {
             minX = x;
         }
@@ -94,6 +120,69 @@ final class MeshBuilder {
         vertex(ax, ay, az, nx, ny, nz);
         vertex(cx, cy, cz, nx, ny, nz);
         vertex(dx, dy, dz, nx, ny, nz);
+    }
+
+    /**
+     * Appends {@code model} turned about {@code Y} by {@code rotationDeg} (0/90/180/270, same
+     * sense as {@code BoardGeometry.rotateOffset}) and moved so its origin lands on
+     * {@code (ox, oy, oz)}. Colors and specular come from the model's materials.
+     */
+    void appendModel(@NonNull ObjModel model, int rotationDeg, float ox, float oy, float oz) {
+        ensureCapacity(model.vertexCount);
+        float[] src = model.data;
+        float savedR = r;
+        float savedG = g;
+        float savedB = b;
+        float savedSpec = spec;
+        for (int i = 0; i < model.vertexCount; i++) {
+            int o = i * FLOATS_PER_VERTEX;
+            float px = src[o];
+            float pz = src[o + 2];
+            float nx = src[o + 3];
+            float nz = src[o + 5];
+            r = src[o + 6];
+            g = src[o + 7];
+            b = src[o + 8];
+            spec = src[o + 9];
+            vertex(ox + rotatedX(px, pz, rotationDeg), oy + src[o + 1],
+                    oz + rotatedZ(px, pz, rotationDeg),
+                    rotatedX(nx, nz, rotationDeg), src[o + 4], rotatedZ(nx, nz, rotationDeg));
+        }
+        r = savedR;
+        g = savedG;
+        b = savedB;
+        spec = savedSpec;
+    }
+
+    /**
+     * {@code x} of the point {@code (x, z)} turned like {@code BoardGeometry.rotateOffset}:
+     * 90° → {@code (−z, x)}, 180° → {@code (−x, −z)}, 270° → {@code (z, −x)}.
+     */
+    static float rotatedX(float x, float z, int rotationDeg) {
+        switch (((rotationDeg % 360) + 360) % 360) {
+            case 90:
+                return -z;
+            case 180:
+                return -x;
+            case 270:
+                return z;
+            default:
+                return x;
+        }
+    }
+
+    /** {@code z} counterpart of {@link #rotatedX}. */
+    static float rotatedZ(float x, float z, int rotationDeg) {
+        switch (((rotationDeg % 360) + 360) % 360) {
+            case 90:
+                return x;
+            case 180:
+                return -z;
+            case 270:
+                return -x;
+            default:
+                return z;
+        }
     }
 
     /** Horizontal rectangle at height {@code y}, facing up or down. */

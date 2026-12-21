@@ -15,11 +15,14 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
- * OpenGL ES 2.0 renderer of a {@link Board3DScene}: one static VBO, one Gouraud shader with
- * ambient + two directional lights (key from above, soft fill from below so the solder side is
- * readable), depth test, background matching the app theme. {@link #onDrawFrame} allocates
- * nothing: buffers are uploaded in {@link #uploadScene} (queued on the GL thread) and again after
- * a context loss in {@link #onSurfaceCreated}.
+ * OpenGL ES 2.0 renderer of a {@link Board3DScene}: one static VBO and one per-pixel shader with a
+ * hemisphere ambient (light sky above, warm ground below, so the solder side stays readable), a key
+ * light from above, a fill light from below and a Blinn-Phong highlight whose strength comes from
+ * each vertex's specular value (metal shines, plastic barely). Faces are lit from whichever side
+ * the camera sees (no culling: hole walls and the bottom view need both). Depth test, background
+ * matching the app theme. {@link #onDrawFrame} allocates nothing: buffers are uploaded in
+ * {@link #uploadScene} (queued on the GL thread) and again after a context loss in
+ * {@link #onSurfaceCreated}.
  */
 public final class Board3DRenderer implements GLSurfaceView.Renderer {
 
@@ -29,30 +32,54 @@ public final class Board3DRenderer implements GLSurfaceView.Renderer {
 
     private static final String VERTEX_SHADER =
             "uniform mat4 uMvp;\n"
-                    + "uniform vec3 uLight1;\n"
-                    + "uniform vec3 uLight2;\n"
                     + "attribute vec3 aPos;\n"
                     + "attribute vec3 aNormal;\n"
                     + "attribute vec3 aColor;\n"
+                    + "attribute float aSpec;\n"
+                    + "varying vec3 vPos;\n"
+                    + "varying vec3 vNormal;\n"
                     + "varying vec3 vColor;\n"
+                    + "varying float vSpec;\n"
                     + "void main() {\n"
-                    + "  vec3 n = normalize(aNormal);\n"
-                    + "  float light = 0.40 + 0.62 * max(dot(n, uLight1), 0.0)\n"
-                    + "      + 0.32 * max(dot(n, uLight2), 0.0);\n"
-                    + "  vColor = aColor * min(light, 1.15);\n"
+                    + "  vPos = aPos;\n"
+                    + "  vNormal = aNormal;\n"
+                    + "  vColor = aColor;\n"
+                    + "  vSpec = aSpec;\n"
                     + "  gl_Position = uMvp * vec4(aPos, 1.0);\n"
                     + "}\n";
 
     private static final String FRAGMENT_SHADER =
             "precision mediump float;\n"
+                    + "uniform vec3 uKey;\n"
+                    + "uniform vec3 uFill;\n"
+                    + "uniform vec3 uEye;\n"
+                    + "varying vec3 vPos;\n"
+                    + "varying vec3 vNormal;\n"
                     + "varying vec3 vColor;\n"
+                    + "varying float vSpec;\n"
                     + "void main() {\n"
-                    + "  gl_FragColor = vec4(min(vColor, vec3(1.0)), 1.0);\n"
+                    + "  vec3 n = normalize(vNormal);\n"
+                    + "  vec3 v = normalize(uEye - vPos);\n"
+                    // Two-sided: light the face the camera sees.
+                    + "  if (dot(n, v) < 0.0) { n = -n; }\n"
+                    // Hemisphere ambient: cool sky from above, warm ground from below.
+                    + "  float up = 0.5 + 0.5 * n.y;\n"
+                    + "  vec3 ambient = mix(vec3(0.44, 0.42, 0.40), vec3(0.50, 0.52, 0.56), up);\n"
+                    + "  float key = max(dot(n, uKey), 0.0);\n"
+                    + "  float fill = max(dot(n, uFill), 0.0);\n"
+                    + "  vec3 color = vColor * (ambient + 0.58 * key + 0.40 * fill);\n"
+                    // Blinn-Phong highlights from both lights, sharper on shinier surfaces.
+                    + "  float shininess = mix(12.0, 64.0, vSpec);\n"
+                    + "  float hk = max(dot(n, normalize(uKey + v)), 0.0);\n"
+                    + "  float hf = max(dot(n, normalize(uFill + v)), 0.0);\n"
+                    + "  float spec = vSpec * (0.55 * pow(hk, shininess) * step(0.0001, key)\n"
+                    + "      + 0.30 * pow(hf, shininess) * step(0.0001, fill));\n"
+                    + "  gl_FragColor = vec4(min(color + vec3(spec), vec3(1.0)), 1.0);\n"
                     + "}\n";
 
     // Normalized light directions (towards the light).
-    private static final float[] LIGHT1 = normalize(0.35f, 1.0f, 0.55f);
-    private static final float[] LIGHT2 = normalize(-0.40f, -1.0f, -0.30f);
+    private static final float[] KEY_LIGHT = normalize(0.35f, 1.0f, 0.55f);
+    private static final float[] FILL_LIGHT = normalize(-0.40f, -1.0f, -0.30f);
 
     @NonNull
     private final OrbitCamera camera;
@@ -74,9 +101,11 @@ public final class Board3DRenderer implements GLSurfaceView.Renderer {
     private int aPos;
     private int aNormal;
     private int aColor;
+    private int aSpec;
     private int uMvp;
-    private int uLight1;
-    private int uLight2;
+    private int uKey;
+    private int uFill;
+    private int uEye;
     private float aspect = 1f;
 
     /**
@@ -101,9 +130,11 @@ public final class Board3DRenderer implements GLSurfaceView.Renderer {
             aPos = GLES20.glGetAttribLocation(program, "aPos");
             aNormal = GLES20.glGetAttribLocation(program, "aNormal");
             aColor = GLES20.glGetAttribLocation(program, "aColor");
+            aSpec = GLES20.glGetAttribLocation(program, "aSpec");
             uMvp = GLES20.glGetUniformLocation(program, "uMvp");
-            uLight1 = GLES20.glGetUniformLocation(program, "uLight1");
-            uLight2 = GLES20.glGetUniformLocation(program, "uLight2");
+            uKey = GLES20.glGetUniformLocation(program, "uKey");
+            uFill = GLES20.glGetUniformLocation(program, "uFill");
+            uEye = GLES20.glGetUniformLocation(program, "uEye");
         }
         // A new context has no buffers: re-upload the current scene, if any.
         vbo = 0;
@@ -137,8 +168,9 @@ public final class Board3DRenderer implements GLSurfaceView.Renderer {
 
         GLES20.glUseProgram(program);
         GLES20.glUniformMatrix4fv(uMvp, 1, false, mvp, 0);
-        GLES20.glUniform3f(uLight1, LIGHT1[0], LIGHT1[1], LIGHT1[2]);
-        GLES20.glUniform3f(uLight2, LIGHT2[0], LIGHT2[1], LIGHT2[2]);
+        GLES20.glUniform3f(uKey, KEY_LIGHT[0], KEY_LIGHT[1], KEY_LIGHT[2]);
+        GLES20.glUniform3f(uFill, FILL_LIGHT[0], FILL_LIGHT[1], FILL_LIGHT[2]);
+        GLES20.glUniform3f(uEye, eye[0], eye[1], eye[2]);
 
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbo);
         GLES20.glEnableVertexAttribArray(aPos);
@@ -150,10 +182,14 @@ public final class Board3DRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnableVertexAttribArray(aColor);
         GLES20.glVertexAttribPointer(aColor, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES,
                 Board3DScene.COLOR_OFFSET * BYTES_PER_FLOAT);
+        GLES20.glEnableVertexAttribArray(aSpec);
+        GLES20.glVertexAttribPointer(aSpec, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES,
+                Board3DScene.SPECULAR_OFFSET * BYTES_PER_FLOAT);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, vertexCount);
         GLES20.glDisableVertexAttribArray(aPos);
         GLES20.glDisableVertexAttribArray(aNormal);
         GLES20.glDisableVertexAttribArray(aColor);
+        GLES20.glDisableVertexAttribArray(aSpec);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
     }
 
