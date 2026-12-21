@@ -300,9 +300,11 @@
     <string name="ai_key_status_build">Ключ из сборки</string>
     <string name="ai_key_status_none">Ключ не задан — работают офлайн-правила</string>
     <string name="ai_key_hint">API-ключ Gemini</string>
+    <string name="ai_model_hint">Модель (необязательно)</string>
+    <string name="ai_model_helper">По умолчанию: gemini-flash-latest</string>
     <string name="ai_key_note">Без ключа приложение всё равно расставляет детали красиво — по встроенным офлайн-правилам. Ключ хранится только на этом телефоне и не попадает в резервные копии.</string>
-    <string name="ai_key_saved">Ключ сохранён</string>
-    <string name="ai_key_cleared">Ключ удалён из настроек</string>
+    <string name="ai_settings_saved">Настройки ИИ сохранены</string>
+    <string name="ai_settings_cleared">Настройки ИИ очищены</string>
     <string name="action_clear">Очистить</string>
     <string name="arrange_options_title">Параметры расстановки</string>
     <string name="arrange_preset_balanced">Сбалансированная</string>

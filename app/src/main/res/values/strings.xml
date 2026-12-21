@@ -303,9 +303,12 @@
     <string name="ai_key_status_build">The key comes from the app build</string>
     <string name="ai_key_status_none">No key set — offline layout rules are used</string>
     <string name="ai_key_hint">Gemini API key</string>
+    <string name="ai_model_default" translatable="false">gemini-flash-latest</string>
+    <string name="ai_model_hint">Model (optional)</string>
+    <string name="ai_model_helper">Default: gemini-flash-latest</string>
     <string name="ai_key_note">Without a key the app still arranges parts neatly with its built-in offline rules. The key is stored only on this phone and is not backed up.</string>
-    <string name="ai_key_saved">API key saved</string>
-    <string name="ai_key_cleared">API key removed from the settings</string>
+    <string name="ai_settings_saved">AI settings saved</string>
+    <string name="ai_settings_cleared">AI settings cleared</string>
     <string name="action_clear">Clear</string>
     <string name="arrange_options_title">Arrange options</string>
     <string name="arrange_preset_balanced">Balanced</string>

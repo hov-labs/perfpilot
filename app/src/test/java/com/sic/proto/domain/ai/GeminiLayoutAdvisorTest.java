@@ -128,11 +128,13 @@ public class GeminiLayoutAdvisorTest {
         FakeTransport t = ok(PLAN);
         advise(t, "  " + KEY + " ", null);
         assertEquals(1, t.calls);
+        assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.DEFAULT_MODEL);
+        assertEquals(25_000, GeminiLayoutAdvisor.DEFAULT_TIMEOUT_MS);
         assertEquals("https://generativelanguage.googleapis.com/v1beta/models/"
-                + "gemini-2.5-flash:generateContent", t.url);
+                + "gemini-flash-latest:generateContent", t.url);
         assertFalse("key not in the URL", t.url.contains(KEY));
         assertEquals(KEY, t.headers.get("x-goog-api-key"));
-        assertEquals(GeminiLayoutAdvisor.DEFAULT_TIMEOUT_MS, t.timeout);
+        assertEquals(25_000, t.timeout);
 
         Object body = MiniJson.parse(t.body);
         Object config = MiniJson.get(body, "generationConfig");
@@ -146,9 +148,18 @@ public class GeminiLayoutAdvisorTest {
         assertTrue(user.startsWith("languageCode: ru"));
         assertTrue(user.contains(NetlistSummaryBuilder.build(TestCircuits.ledChaser(true))));
 
-        // Custom model names are used only if they are plain identifiers.
-        assertEquals("gemini-2.5-pro",
-                new GeminiLayoutAdvisor(t, KEY, "gemini-2.5-pro", 5000).model());
+        // Custom model names are used in the endpoint URL only if they are plain identifiers.
+        FakeTransport customTransport = ok(PLAN);
+        GeminiLayoutAdvisor customAdvisor = new GeminiLayoutAdvisor(
+                customTransport, KEY, " gemini-2.5-pro ", 5000);
+        assertEquals("gemini-2.5-pro", customAdvisor.model());
+        customAdvisor.advise(TestCircuits.ledChaser(true), "en", null);
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/"
+                + "gemini-2.5-pro:generateContent", customTransport.url);
+        assertEquals(5000, customTransport.timeout);
+
+        assertEquals(GeminiLayoutAdvisor.DEFAULT_MODEL,
+                new GeminiLayoutAdvisor(t, KEY, "   ", 5000).model());
         assertEquals(GeminiLayoutAdvisor.DEFAULT_MODEL,
                 new GeminiLayoutAdvisor(t, KEY, "x/../y?key=1", 5000).model());
     }

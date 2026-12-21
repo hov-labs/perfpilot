@@ -7,19 +7,21 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.sic.proto.BuildConfig;
+import com.sic.proto.domain.ai.GeminiLayoutAdvisor;
 import com.sic.proto.domain.placement.PlacementPreset;
 import com.sic.proto.ui.board.ArrangeOptions;
 
 /**
  * AI layout settings on the device (ADR-010), in the private {@code perfpilot_ai_prefs} file that
  * is excluded from backups: the Gemini API key typed by the user (it overrides the one built in
- * from {@code local.properties}) and the last "Arrange options".
+ * from {@code local.properties}), optional Gemini model override, and the last "Arrange options".
  */
 public final class AiSettingsStore {
 
     public static final String PREFS_NAME = "perfpilot_ai_prefs";
 
     private static final String KEY_USER_API_KEY = "user_api_key";
+    private static final String KEY_USER_MODEL = "user_model";
     private static final String KEY_PRESET = "arrange_preset";
     private static final String KEY_W_CROSSINGS = "arrange_w_crossings";
     private static final String KEY_W_WIRE = "arrange_w_wire";
@@ -71,6 +73,35 @@ public final class AiSettingsStore {
 
     public void clearUserApiKey() {
         prefs.edit().remove(KEY_USER_API_KEY).apply();
+    }
+
+    // ------------------------------------------------------------------ model
+
+    /** The Gemini model typed in the app, {@code ""} if none (uses default). */
+    @NonNull
+    public String getUserModel() {
+        String stored = prefs.getString(KEY_USER_MODEL, "");
+        return stored == null ? "" : stored.trim();
+    }
+
+    /** The user's model if valid and non-empty, else {@link GeminiLayoutAdvisor#DEFAULT_MODEL}. */
+    @NonNull
+    public String getEffectiveModel() {
+        return GeminiLayoutAdvisor.resolveModel(getUserModel());
+    }
+
+    /** Saves the custom Gemini model; blank input clears it back to default. */
+    public void saveUserModel(@Nullable String model) {
+        String trimmed = model == null ? "" : model.trim();
+        if (trimmed.isEmpty()) {
+            clearUserModel();
+        } else {
+            prefs.edit().putString(KEY_USER_MODEL, trimmed).apply();
+        }
+    }
+
+    public void clearUserModel() {
+        prefs.edit().remove(KEY_USER_MODEL).apply();
     }
 
     // ------------------------------------------------------------------ arrange options

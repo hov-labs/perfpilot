@@ -22,6 +22,15 @@ public class AiSettingsLogicTest {
     }
 
     @Test
+    public void userModelFallsBackToDefaultWhenEmptyOrInvalid() {
+        assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.resolveModel(null));
+        assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.resolveModel(""));
+        assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.resolveModel("   "));
+        assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.resolveModel("../bad?x=1"));
+        assertEquals("gemini-2.5-pro", GeminiLayoutAdvisor.resolveModel(" gemini-2.5-pro "));
+    }
+
+    @Test
     public void fallbackReasonsAreGrouped() {
         assertEquals(FallbackKind.NONE, FallbackKind.of(null));
         assertEquals(FallbackKind.NONE, FallbackKind.of(""));

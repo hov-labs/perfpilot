@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
- * Hybrid layout advisor (ADR-010): asks Gemini ({@code gemini-2.5-flash} over plain HTTPS, JSON
+ * Hybrid layout advisor (ADR-010): asks Gemini ({@code gemini-flash-latest} over plain HTTPS, JSON
  * response mode) to recognize the circuit from its netlist and return neatness rules; any problem
  * — no key, no network, timeout, HTTP error, cancellation, broken JSON or no usable rule — falls
  * back to {@link LocalAestheticAnalyzer}. {@link #advise} never throws for those cases.
@@ -27,8 +27,8 @@ import java.util.regex.Pattern;
  */
 public final class GeminiLayoutAdvisor {
 
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
-    public static final int DEFAULT_TIMEOUT_MS = 10_000;
+    public static final String DEFAULT_MODEL = "gemini-flash-latest";
+    public static final int DEFAULT_TIMEOUT_MS = 25_000;
     static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/";
 
     public static final String REASON_NO_API_KEY = "NO_API_KEY";
@@ -83,9 +83,18 @@ public final class GeminiLayoutAdvisor {
             @Nullable String model, int timeoutMs) {
         this.transport = transport;
         this.apiKey = apiKey != null ? apiKey.trim() : null;
-        this.model = model != null && SAFE_MODEL.matcher(model.trim()).matches()
-                ? model.trim() : DEFAULT_MODEL;
+        this.model = resolveModel(model);
         this.timeoutMs = timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
+    }
+
+    /** Returns {@code model} trimmed if it is a safe model identifier, else {@link #DEFAULT_MODEL}. */
+    @NonNull
+    public static String resolveModel(@Nullable String model) {
+        if (model == null) {
+            return DEFAULT_MODEL;
+        }
+        String trimmed = model.trim();
+        return SAFE_MODEL.matcher(trimmed).matches() ? trimmed : DEFAULT_MODEL;
     }
 
     @NonNull

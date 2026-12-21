@@ -473,7 +473,10 @@ public class BoardEditorActivity extends ProjectScreenActivity
                 ? R.string.board_arrange_analyzing : R.string.board_arrange_arranging);
 
         ProjectWithDetails input = details;
-        String apiKey = options.useAiAdvisor ? new AiSettingsStore(this).getEffectiveApiKey() : "";
+        AiSettingsStore aiStore = options.useAiAdvisor ? new AiSettingsStore(this) : null;
+        String apiKey = aiStore != null ? aiStore.getEffectiveApiKey() : "";
+        String aiModel = aiStore != null
+                ? aiStore.getEffectiveModel() : GeminiLayoutAdvisor.DEFAULT_MODEL;
         String language = currentLanguage();
         UiCallback<ArrangeOutcome> callback = UiCallback.of(this,
                 outcome -> onArrangeFinished(cancel, outcome, before),
@@ -485,7 +488,8 @@ public class BoardEditorActivity extends ProjectScreenActivity
             try {
                 LayoutPlan plan = null;
                 if (transport != null) {
-                    plan = new GeminiLayoutAdvisor(transport, apiKey, null, 0)
+                    plan = new GeminiLayoutAdvisor(transport, apiKey, aiModel,
+                            GeminiLayoutAdvisor.DEFAULT_TIMEOUT_MS)
                             .advise(input, language, cancel);
                     runOnUiThread(() -> showPhase(cancel, R.string.board_arrange_arranging));
                 }

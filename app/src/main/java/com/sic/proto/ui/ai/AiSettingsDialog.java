@@ -31,9 +31,11 @@ public final class AiSettingsDialog {
         AiSettingsStore store = new AiSettingsStore(context);
         View view = View.inflate(context, R.layout.dialog_ai_settings, null);
         TextView status = view.findViewById(R.id.ai_key_status);
-        TextInputEditText input = view.findViewById(R.id.ai_key_input);
+        TextInputEditText keyInput = view.findViewById(R.id.ai_key_input);
+        TextInputEditText modelInput = view.findViewById(R.id.ai_model_input);
         status.setText(statusText(store.getKeySource()));
-        input.setText(store.getUserApiKey());
+        keyInput.setText(store.getUserApiKey());
+        modelInput.setText(store.getUserModel());
 
         return new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.ai_settings_title)
@@ -41,17 +43,22 @@ public final class AiSettingsDialog {
                 .setNegativeButton(R.string.action_cancel, null)
                 .setNeutralButton(R.string.action_clear, (d, w) -> {
                     store.clearUserApiKey();
-                    Toast.makeText(context, R.string.ai_key_cleared, Toast.LENGTH_SHORT).show();
+                    store.clearUserModel();
+                    Toast.makeText(context, R.string.ai_settings_cleared, Toast.LENGTH_SHORT).show();
                     if (onChanged != null) {
                         onChanged.run();
                     }
                 })
                 .setPositiveButton(R.string.action_save, (d, w) -> {
-                    Editable text = input.getText();
-                    String key = text != null ? text.toString() : "";
+                    Editable keyText = keyInput.getText();
+                    String key = keyText != null ? keyText.toString() : "";
+                    Editable modelText = modelInput.getText();
+                    String model = modelText != null ? modelText.toString() : "";
                     store.saveUserApiKey(key);
-                    Toast.makeText(context, ApiKeySource.clean(key).isEmpty()
-                                    ? R.string.ai_key_cleared : R.string.ai_key_saved,
+                    store.saveUserModel(model);
+                    boolean empty = ApiKeySource.clean(key).isEmpty() && model.trim().isEmpty();
+                    Toast.makeText(context, empty
+                                    ? R.string.ai_settings_cleared : R.string.ai_settings_saved,
                             Toast.LENGTH_SHORT).show();
                     if (onChanged != null) {
                         onChanged.run();
