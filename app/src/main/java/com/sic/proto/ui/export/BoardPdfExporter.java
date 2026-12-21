@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.pdf.PdfDocument;
@@ -30,6 +31,7 @@ import com.sic.proto.domain.engineering.CurrentCalculator;
 import com.sic.proto.domain.export.BomBuilder;
 import com.sic.proto.domain.export.ContinuityCheckBuilder;
 import com.sic.proto.domain.export.PdfScale;
+import com.sic.proto.domain.export.SolderMapGrid;
 import com.sic.proto.domain.routing.RoutingResult;
 import com.sic.proto.domain.routing.WireLengthEstimate;
 import com.sic.proto.ui.BoardFormat;
@@ -336,10 +338,10 @@ public final class BoardPdfExporter {
 
         c1.save();
         c1.translate(originX, originY);
-        if (fit.rotated90) {
-            c1.translate(drawnW, 0f);
-            c1.rotate(90f);
-        }
+        // Auto-rotation on A4 goes through the same pure transform the grid tests check.
+        Matrix pageMatrix = new Matrix();
+        pageMatrix.setValues(SolderMapGrid.pageMatrixValues(fit.rotated90, drawnW));
+        c1.concat(pageMatrix);
 
         float boardW = boardWPtRaw * scaleFactor;
         float boardH = boardHPtRaw * scaleFactor;
@@ -357,44 +359,36 @@ public final class BoardPdfExporter {
         borderPaint.setStrokeWidth(1.2f);
         c1.drawRect(0f, 0f, boardW, boardH, borderPaint);
 
-        // Coordinate hole grid (A, B, C... across X; 1, 2, 3... down Y)
-        int step = project.gridStepUnits > 0 ? project.gridStepUnits : 254;
-        int cols = project.boardWidthUnits / step + 1;
-        int rows = project.boardHeightUnits / step + 1;
-        int colLabelStride = Math.max(1, (int) Math.ceil(cols / 32.0));
-        int rowLabelStride = Math.max(1, (int) Math.ceil(rows / 42.0));
+        // Hole grid of the mirrored bottom view (ADR-005 / ADR-008): interior holes only, each
+        // drawn at x_bottom = W − c·step and labelled with its physical column/row, so letters run
+        // right to left and every pin lands in the centre of its hole with Screen 8's label.
+        SolderMapGrid grid = SolderMapGrid.of(
+                project.boardWidthUnits, project.boardHeightUnits, project.gridStepUnits);
+        int first = SolderMapGrid.firstIndex();
+        int colLabelStride = Math.max(1, (int) Math.ceil(grid.lastColumn / 32.0));
+        int rowLabelStride = Math.max(1, (int) Math.ceil(grid.lastRow / 42.0));
 
         Paint holeDot = new Paint(Paint.ANTI_ALIAS_FLAG);
         holeDot.setStyle(Paint.Style.FILL);
         holeDot.setColor(0xFFBDBDBD);
-        float dotR = Math.max(0.7f, Math.min(1.6f, step * unitScale * 0.14f));
+        float dotR = Math.max(0.7f, Math.min(1.6f, grid.stepUnits * unitScale * 0.14f));
 
         Paint axisPaint = textPaint(6.5f, 0xFF555555, false);
         axisPaint.setTextAlign(Paint.Align.CENTER);
 
-        for (int r = 0; r < rows; r++) {
-            float py = r * step * unitScale;
-            if (py > boardH + 0.5f) {
-                break;
+        for (int r = first; r <= grid.lastRow; r++) {
+            float py = grid.y(r) * unitScale;
+            for (int col = first; col <= grid.lastColumn; col++) {
+                c1.drawCircle(grid.bottomX(col) * unitScale, py, dotR, holeDot);
             }
-            for (int col = 0; col < cols; col++) {
-                float px = col * step * unitScale;
-                if (px > boardW + 0.5f) {
-                    break;
-                }
-                c1.drawCircle(px, py, dotR, holeDot);
-            }
-            if (r % rowLabelStride == 0) {
-                drawUnrotatedText(c1, String.valueOf(r + 1), -10f, py + 2.5f,
+            if ((r - first) % rowLabelStride == 0) {
+                drawUnrotatedText(c1, SolderMapGrid.rowLabel(r), -10f, py + 2.5f,
                         fit.rotated90, axisPaint);
             }
         }
-        for (int col = 0; col < cols; col += colLabelStride) {
-            float px = col * step * unitScale;
-            if (px > boardW + 0.5f) {
-                break;
-            }
-            drawUnrotatedText(c1, PdfScale.columnLetter(col), px, -5f, fit.rotated90, axisPaint);
+        for (int col = first; col <= grid.lastColumn; col += colLabelStride) {
+            drawUnrotatedText(c1, SolderMapGrid.columnLabel(col), grid.bottomX(col) * unitScale,
+                    -5f, fit.rotated90, axisPaint);
         }
 
         // Dashed component outlines (mirrored positions)
@@ -410,8 +404,8 @@ public final class BoardPdfExporter {
                 continue;
             }
             IntRect b = computeBounds(cwp);
-            float x1 = (project.boardWidthUnits - b.rightUnits) * unitScale;
-            float x2 = (project.boardWidthUnits - b.leftUnits) * unitScale;
+            float x1 = SolderMapGrid.mirrorX(project.boardWidthUnits, b.rightUnits) * unitScale;
+            float x2 = SolderMapGrid.mirrorX(project.boardWidthUnits, b.leftUnits) * unitScale;
             bodyRect.set(x1, b.topUnits * unitScale, x2, b.bottomUnits * unitScale);
             c1.drawRoundRect(bodyRect, 2f, 2f, dashedBody);
         }
@@ -430,9 +424,9 @@ public final class BoardPdfExporter {
         jumperTrace.setPathEffect(new DashPathEffect(new float[]{5f, 3f}, 0f));
 
         for (RouteSegmentEntity seg : segments) {
-            float x1 = (project.boardWidthUnits - seg.x1Units) * unitScale;
+            float x1 = SolderMapGrid.mirrorX(project.boardWidthUnits, seg.x1Units) * unitScale;
             float y1 = seg.y1Units * unitScale;
-            float x2 = (project.boardWidthUnits - seg.x2Units) * unitScale;
+            float x2 = SolderMapGrid.mirrorX(project.boardWidthUnits, seg.x2Units) * unitScale;
             float y2 = seg.y2Units * unitScale;
             if (seg.layer == RouteLayer.JUMPER) {
                 c1.drawLine(x1, y1, x2, y2, jumperTrace);
@@ -475,7 +469,7 @@ public final class BoardPdfExporter {
             for (PinInstanceEntity pin : cwp.getPins()) {
                 IntPoint abs = BoardGeometry.toBoardPinPosition(
                         comp.xUnits, comp.yUnits, pin.dxUnits, pin.dyUnits, rot);
-                float cx = (project.boardWidthUnits - abs.xUnits) * unitScale;
+                float cx = SolderMapGrid.mirrorX(project.boardWidthUnits, abs.xUnits) * unitScale;
                 float cy = abs.yUnits * unitScale;
                 boolean marker = pin.pinNumber == 1
                         || pin.role == PinRole.ANODE

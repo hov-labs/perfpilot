@@ -22,6 +22,7 @@ import com.sic.proto.data.model.BoardType;
 import com.sic.proto.data.model.IntRect;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.RouteLayer;
+import com.sic.proto.domain.export.SolderMapGrid;
 
 import java.util.List;
 
@@ -58,7 +59,7 @@ public class BoardCanvasView extends View {
     static final int SOLDER = 0xFFF1F1F1;
     static final int OUTLINE = 0xFF263238;
 
-    static final int PAD_DIAMETER_UNITS = 180;
+    static final int PAD_DIAMETER_UNITS = SolderMapGrid.PAD_DIAMETER_UNITS;
     static final int HOLE_DIAMETER_UNITS = 90;
 
     private final BoardViewport viewport = new BoardViewport();
