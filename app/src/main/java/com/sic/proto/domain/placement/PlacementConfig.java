@@ -5,16 +5,23 @@ import androidx.annotation.Nullable;
 
 import com.sic.proto.data.model.BoardGeometry;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Immutable configuration of cost weights and Simulated Annealing parameters (ADR-004).
+ * Immutable configuration of cost weights and Simulated Annealing parameters (ADR-004), plus the
+ * optional neatness rules of ADR-010 ({@link #weightAesthetics} is {@code 0} by default, so the
+ * default cost is exactly the ADR-004 one).
  */
 public final class PlacementConfig {
     public static final double DEFAULT_WEIGHT_WIRE_LENGTH = 1.0;
     public static final double DEFAULT_WEIGHT_CROSSINGS = 25.0;
     public static final double DEFAULT_WEIGHT_CLEARANCE = 10.0;
     public static final double DEFAULT_WEIGHT_CONNECTOR_EDGE = 2.0;
+    /** Neatness rules are off unless a preset or caller turns them on (ADR-010). */
+    public static final double DEFAULT_WEIGHT_AESTHETICS = 0.0;
     public static final int DEFAULT_MIN_CLEARANCE_UNITS = BoardGeometry.DEFAULT_GRID_STEP_UNITS;
 
     public static final double DEFAULT_INITIAL_TEMP = 200.0;
@@ -28,6 +35,11 @@ public final class PlacementConfig {
     public final double weightCrossings;
     public final double weightClearance;
     public final double weightConnectorEdge;
+    /** Weight of {@link PlacementMetrics#aestheticPenalty} (mm of rule violation). */
+    public final double weightAesthetics;
+    /** Soft neatness rules (ADR-010); empty by default. */
+    @NonNull
+    public final List<AestheticRule> aestheticRules;
     public final int minClearanceUnits;
 
     public final double initialTemp;
@@ -44,6 +56,9 @@ public final class PlacementConfig {
         this.weightCrossings = builder.weightCrossings;
         this.weightClearance = builder.weightClearance;
         this.weightConnectorEdge = builder.weightConnectorEdge;
+        this.weightAesthetics = builder.weightAesthetics;
+        this.aestheticRules = Collections.unmodifiableList(
+                new ArrayList<>(builder.aestheticRules));
         this.minClearanceUnits = builder.minClearanceUnits;
         this.initialTemp = builder.initialTemp;
         this.minTemp = builder.minTemp;
@@ -74,6 +89,8 @@ public final class PlacementConfig {
                 .weightCrossings(weightCrossings)
                 .weightClearance(weightClearance)
                 .weightConnectorEdge(weightConnectorEdge)
+                .weightAesthetics(weightAesthetics)
+                .aestheticRules(aestheticRules)
                 .minClearanceUnits(minClearanceUnits)
                 .initialTemp(initialTemp)
                 .minTemp(minTemp)
@@ -97,6 +114,8 @@ public final class PlacementConfig {
                 && Double.compare(other.weightCrossings, weightCrossings) == 0
                 && Double.compare(other.weightClearance, weightClearance) == 0
                 && Double.compare(other.weightConnectorEdge, weightConnectorEdge) == 0
+                && Double.compare(other.weightAesthetics, weightAesthetics) == 0
+                && aestheticRules.equals(other.aestheticRules)
                 && minClearanceUnits == other.minClearanceUnits
                 && Double.compare(other.initialTemp, initialTemp) == 0
                 && Double.compare(other.minTemp, minTemp) == 0
@@ -111,7 +130,7 @@ public final class PlacementConfig {
     public int hashCode() {
         return Objects.hash(
                 weightWireLength, weightCrossings, weightClearance, weightConnectorEdge,
-                minClearanceUnits, initialTemp, minTemp, coolingAlpha,
+                weightAesthetics, aestheticRules, minClearanceUnits, initialTemp, minTemp, coolingAlpha,
                 restarts, maxIterationsPerRestart, timeBudgetMs, seed);
     }
 
@@ -121,6 +140,9 @@ public final class PlacementConfig {
         private double weightCrossings = DEFAULT_WEIGHT_CROSSINGS;
         private double weightClearance = DEFAULT_WEIGHT_CLEARANCE;
         private double weightConnectorEdge = DEFAULT_WEIGHT_CONNECTOR_EDGE;
+        private double weightAesthetics = DEFAULT_WEIGHT_AESTHETICS;
+        @NonNull
+        private List<AestheticRule> aestheticRules = Collections.emptyList();
         private int minClearanceUnits = DEFAULT_MIN_CLEARANCE_UNITS;
 
         private double initialTemp = DEFAULT_INITIAL_TEMP;
@@ -153,6 +175,21 @@ public final class PlacementConfig {
         @NonNull
         public Builder weightConnectorEdge(double value) {
             this.weightConnectorEdge = value;
+            return this;
+        }
+
+        @NonNull
+        public Builder weightAesthetics(double value) {
+            this.weightAesthetics = value;
+            return this;
+        }
+
+        @NonNull
+        public Builder aestheticRules(@NonNull List<AestheticRule> value) {
+            for (AestheticRule r : value) {
+                Objects.requireNonNull(r, "aesthetic rule");
+            }
+            this.aestheticRules = new ArrayList<>(value);
             return this;
         }
 
@@ -207,7 +244,8 @@ public final class PlacementConfig {
         @NonNull
         public PlacementConfig build() {
             if (weightWireLength < 0.0 || weightCrossings < 0.0
-                    || weightClearance < 0.0 || weightConnectorEdge < 0.0) {
+                    || weightClearance < 0.0 || weightConnectorEdge < 0.0
+                    || !(weightAesthetics >= 0.0) || Double.isInfinite(weightAesthetics)) {
                 throw new IllegalArgumentException("Cost weights must be non-negative");
             }
             if (minClearanceUnits < 0) {

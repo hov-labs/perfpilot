@@ -21,6 +21,8 @@ public final class PlacementMetrics {
     public final int overlapCount;
     /** Weighted scalar objective value according to {@link PlacementConfig}. */
     public final double totalCost;
+    /** Sum of weighted neatness-rule violations in mm (ADR-010); {@code 0} without rules. */
+    public final double aestheticPenalty;
 
     public PlacementMetrics(
             double totalWireLengthMm,
@@ -29,6 +31,19 @@ public final class PlacementMetrics {
             double connectorEdgeDistanceMm,
             int overlapCount,
             double totalCost) {
+        this(totalWireLengthMm, estimatedJumpers, tightClearancePairs, connectorEdgeDistanceMm,
+                overlapCount, totalCost, 0.0);
+    }
+
+    public PlacementMetrics(
+            double totalWireLengthMm,
+            int estimatedJumpers,
+            int tightClearancePairs,
+            double connectorEdgeDistanceMm,
+            int overlapCount,
+            double totalCost,
+            double aestheticPenalty) {
+        this.aestheticPenalty = aestheticPenalty;
         this.totalWireLengthMm = totalWireLengthMm;
         this.estimatedJumpers = estimatedJumpers;
         this.tightClearancePairs = tightClearancePairs;
@@ -51,22 +66,25 @@ public final class PlacementMetrics {
                 && tightClearancePairs == other.tightClearancePairs
                 && Double.compare(other.connectorEdgeDistanceMm, connectorEdgeDistanceMm) == 0
                 && overlapCount == other.overlapCount
-                && Double.compare(other.totalCost, totalCost) == 0;
+                && Double.compare(other.totalCost, totalCost) == 0
+                && Double.compare(other.aestheticPenalty, aestheticPenalty) == 0;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
                 totalWireLengthMm, estimatedJumpers, tightClearancePairs,
-                connectorEdgeDistanceMm, overlapCount, totalCost);
+                connectorEdgeDistanceMm, overlapCount, totalCost, aestheticPenalty);
     }
 
     @Override
     public String toString() {
-        return String.format(
+        String base = String.format(
                 Locale.US,
                 "PlacementMetrics{wire=%.2fmm, jumpers=%d, tight=%d, connEdge=%.2fmm, overlaps=%d, cost=%.2f}",
                 totalWireLengthMm, estimatedJumpers, tightClearancePairs,
                 connectorEdgeDistanceMm, overlapCount, totalCost);
+        return aestheticPenalty == 0.0 ? base : base.substring(0, base.length() - 1)
+                + String.format(Locale.US, ", aesthetic=%.2fmm}", aestheticPenalty);
     }
 }

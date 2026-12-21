@@ -6,7 +6,13 @@ import com.sic.proto.data.model.BoardGeometry;
 import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.IntRect;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Pure Java placement cost and metrics evaluator implementing ADR-004:
@@ -16,9 +22,15 @@ import java.util.List;
  *   <li>Physical overlaps (bounding-box intersection or shared pin hole);</li>
  *   <li>Tight clearance pairs (non-overlapping bodies closer than {@code minClearanceUnits});</li>
  *   <li>Sum of distances from unlocked {@link ComponentCategory#CONNECTOR} parts to nearest edge.</li>
+ *   <li>ADR-010: weighted violation of the config's {@link AestheticRule}s in mm, added as
+ *       {@code weightAesthetics * aestheticPenalty} (rules are resolved to component indices
+ *       once per {@link Workspace}; unknown designators are ignored).</li>
  * </ul>
  */
 public final class PlacementCostEvaluator {
+
+    /** Penalty (mm) for each part of a row/column/group whose rotation differs. */
+    static final double ROTATION_MISMATCH_MM = 2.54;
 
     private PlacementCostEvaluator() {
     }
@@ -67,6 +79,17 @@ public final class PlacementCostEvaluator {
     }
 
     /**
+     * Weighted neatness-rule violation (mm) of a full pose list; {@code 0} without rules.
+     * Convenience for tests and UI explanations.
+     */
+    public static double aestheticPenalty(
+            @NonNull PlacementProblem problem,
+            @NonNull List<ComponentPose> poses,
+            @NonNull PlacementConfig config) {
+        return evaluate(problem, poses, config).aestheticPenalty;
+    }
+
+    /**
      * High-throughput evaluation using primitive arrays and a reusable {@link Workspace}
      * (zero heap allocations per SA iteration).
      */
@@ -109,6 +132,10 @@ public final class PlacementCostEvaluator {
                 connectorEdgeUnits += nearest;
             }
         }
+
+        // 1b. ADR-010 neatness rules on the part bounds just computed
+        double aestheticPenalty = config.aestheticRules.isEmpty()
+                ? 0.0 : aesthetics(ws.rules(problem, config), rotIdx, boardW, boardH, ws);
 
         // 2. Pairwise overlaps and tight clearances
         int overlapCount = 0;
@@ -253,6 +280,9 @@ public final class PlacementCostEvaluator {
                 + config.weightCrossings * crossings
                 + config.weightClearance * tightClearancePairs
                 + config.weightConnectorEdge * connectorEdgeMm;
+        if (config.weightAesthetics > 0.0) {
+            totalCost += config.weightAesthetics * aestheticPenalty;
+        }
 
         return new PlacementMetrics(
                 totalWireLengthMm,
@@ -260,7 +290,269 @@ public final class PlacementCostEvaluator {
                 tightClearancePairs,
                 connectorEdgeMm,
                 overlapCount,
-                totalCost);
+                totalCost,
+                aestheticPenalty);
+    }
+
+    // ------------------------------------------------------------------ ADR-010 aesthetics
+
+    /** Sum of {@code weight × violation} (mm) over compiled rules; allocation-free. */
+    private static double aesthetics(@NonNull CompiledRule[] rules, @NonNull int[] rotIdx,
+            int boardW, int boardH, @NonNull Workspace ws) {
+        double total = 0.0;
+        for (CompiledRule rule : rules) {
+            double units;
+            switch (rule.type) {
+                case ALIGN_ROW:
+                    units = alignPenalty(rule, rotIdx, boardW, boardH, ws, true);
+                    break;
+                case ALIGN_COLUMN:
+                    units = alignPenalty(rule, rotIdx, boardW, boardH, ws, false);
+                    break;
+                case PARALLEL_GROUP:
+                    units = parallelPenalty(rule, rotIdx, ws);
+                    break;
+                case EDGE_PREFERENCE:
+                    units = edgePenalty(rule, boardW, boardH, ws);
+                    break;
+                case KEEP_NEAR:
+                    units = keepNearPenalty(rule, ws);
+                    break;
+                case CENTER_ZONE:
+                default:
+                    units = centerZonePenalty(rule, boardW, boardH, ws);
+                    break;
+            }
+            total += rule.weight * units / BoardGeometry.UNITS_PER_MM;
+        }
+        return total;
+    }
+
+    private static double centerX(@NonNull Workspace ws, int i) {
+        return (ws.left[i] + ws.right[i]) * 0.5;
+    }
+
+    private static double centerY(@NonNull Workspace ws, int i) {
+        return (ws.top[i] + ws.bottom[i]) * 0.5;
+    }
+
+    /**
+     * Row (or column): spread across the line, order and overlap along it, uneven spacing,
+     * different rotations, and the distance to the requested edge. Units.
+     */
+    private static double alignPenalty(@NonNull CompiledRule rule, @NonNull int[] rotIdx,
+            int boardW, int boardH, @NonNull Workspace ws, boolean row) {
+        int[] idx = rule.indices;
+        int k = idx.length;
+        double rotationUnits = ROTATION_MISMATCH_MM * BoardGeometry.UNITS_PER_MM;
+        double mean = 0.0;
+        for (int i : idx) {
+            mean += row ? centerY(ws, i) : centerX(ws, i);
+        }
+        mean /= k;
+        double pen = 0.0;
+        for (int j = 0; j < k; j++) {
+            int i = idx[j];
+            pen += Math.abs((row ? centerY(ws, i) : centerX(ws, i)) - mean);
+            if (rotIdx[i] != rotIdx[idx[0]]) {
+                pen += rotationUnits;
+            }
+            if (row && rule.edge == AestheticRule.BoardEdge.TOP) {
+                pen += Math.max(0, ws.top[i]);
+            } else if (row && rule.edge == AestheticRule.BoardEdge.BOTTOM) {
+                pen += Math.max(0, boardH - ws.bottom[i]);
+            } else if (!row && rule.edge == AestheticRule.BoardEdge.LEFT) {
+                pen += Math.max(0, ws.left[i]);
+            } else if (!row && rule.edge == AestheticRule.BoardEdge.RIGHT) {
+                pen += Math.max(0, boardW - ws.right[i]);
+            }
+        }
+        if (k >= 2) {
+            int first = idx[0];
+            int last = idx[k - 1];
+            double span = row ? centerX(ws, last) - centerX(ws, first)
+                    : centerY(ws, last) - centerY(ws, first);
+            double avgStep = span / (k - 1);
+            for (int j = 0; j + 1 < k; j++) {
+                int a = idx[j];
+                int b = idx[j + 1];
+                // Order with body clearance: the next part starts after this one ends.
+                int gap = row ? ws.left[b] - ws.right[a] : ws.top[b] - ws.bottom[a];
+                if (gap < 0) {
+                    pen += -gap;
+                }
+                double step = row ? centerX(ws, b) - centerX(ws, a)
+                        : centerY(ws, b) - centerY(ws, a);
+                pen += Math.abs(step - avgStep);
+            }
+        }
+        return pen;
+    }
+
+    /** Different orientations (rot % 180) plus the spread along the tighter axis. Units. */
+    private static double parallelPenalty(@NonNull CompiledRule rule, @NonNull int[] rotIdx,
+            @NonNull Workspace ws) {
+        int[] idx = rule.indices;
+        int k = idx.length;
+        int vertical = 0;
+        double meanX = 0.0;
+        double meanY = 0.0;
+        for (int i : idx) {
+            if ((rotIdx[i] & 1) == 1) {
+                vertical++;
+            }
+            meanX += centerX(ws, i);
+            meanY += centerY(ws, i);
+        }
+        meanX /= k;
+        meanY /= k;
+        double spreadX = 0.0;
+        double spreadY = 0.0;
+        for (int i : idx) {
+            spreadX += Math.abs(centerX(ws, i) - meanX);
+            spreadY += Math.abs(centerY(ws, i) - meanY);
+        }
+        int odd = Math.min(vertical, k - vertical);
+        return odd * ROTATION_MISMATCH_MM * BoardGeometry.UNITS_PER_MM
+                + Math.min(spreadX, spreadY);
+    }
+
+    /** Distance of every part center to the requested edge (nearest edge for ANY). Units. */
+    private static double edgePenalty(@NonNull CompiledRule rule, int boardW, int boardH,
+            @NonNull Workspace ws) {
+        double pen = 0.0;
+        for (int i : rule.indices) {
+            double cx = centerX(ws, i);
+            double cy = centerY(ws, i);
+            double d;
+            switch (rule.edge) {
+                case TOP:
+                    d = cy;
+                    break;
+                case BOTTOM:
+                    d = boardH - cy;
+                    break;
+                case LEFT:
+                    d = cx;
+                    break;
+                case RIGHT:
+                    d = boardW - cx;
+                    break;
+                case ANY:
+                default:
+                    d = Math.min(Math.min(cx, boardW - cx), Math.min(cy, boardH - cy));
+                    break;
+            }
+            pen += Math.max(0.0, d);
+        }
+        return pen;
+    }
+
+    /** Center distance of each target to the anchor beyond {@code maxDistance}. Units. */
+    private static double keepNearPenalty(@NonNull CompiledRule rule, @NonNull Workspace ws) {
+        double ax = centerX(ws, rule.anchor);
+        double ay = centerY(ws, rule.anchor);
+        double pen = 0.0;
+        for (int i : rule.indices) {
+            double dx = centerX(ws, i) - ax;
+            double dy = centerY(ws, i) - ay;
+            pen += Math.max(0.0, Math.sqrt(dx * dx + dy * dy) - rule.maxDistanceUnits);
+        }
+        return pen;
+    }
+
+    /** Distance of each part center to the central rectangle of the board. Units. */
+    private static double centerZonePenalty(@NonNull CompiledRule rule, int boardW, int boardH,
+            @NonNull Workspace ws) {
+        double x0 = boardW * 0.25;
+        double x1 = boardW * 0.75;
+        double y0 = boardH * 0.25;
+        double y1 = boardH * 0.75;
+        double pen = 0.0;
+        for (int i : rule.indices) {
+            double cx = centerX(ws, i);
+            double cy = centerY(ws, i);
+            double dx = Math.max(0.0, Math.max(x0 - cx, cx - x1));
+            double dy = Math.max(0.0, Math.max(y0 - cy, cy - y1));
+            pen += Math.sqrt(dx * dx + dy * dy);
+        }
+        return pen;
+    }
+
+    /**
+     * Resolves rules against the problem's designators (case-insensitive, first match wins).
+     * Unknown designators are dropped; rules left without parts (or KEEP_NEAR without anchor or
+     * target) are skipped.
+     */
+    @NonNull
+    static CompiledRule[] compile(@NonNull PlacementProblem problem,
+            @NonNull List<AestheticRule> rules) {
+        Map<String, Integer> byDesignator = new HashMap<>();
+        for (int i = 0; i < problem.components.size(); i++) {
+            String key = key(problem.components.get(i).designator);
+            if (!key.isEmpty() && !byDesignator.containsKey(key)) {
+                byDesignator.put(key, i);
+            }
+        }
+        List<CompiledRule> out = new ArrayList<>(rules.size());
+        for (AestheticRule rule : rules) {
+            int anchor = -1;
+            if (rule.type == AestheticRule.RuleType.KEEP_NEAR) {
+                Integer a = rule.anchorDesignator != null
+                        ? byDesignator.get(key(rule.anchorDesignator)) : null;
+                if (a == null) {
+                    continue;
+                }
+                anchor = a;
+            }
+            Set<Integer> indices = new LinkedHashSet<>();
+            for (String d : rule.designators) {
+                Integer i = byDesignator.get(key(d));
+                if (i != null && i != anchor) {
+                    indices.add(i);
+                }
+            }
+            if (indices.isEmpty() || rule.weight == 0.0) {
+                continue;
+            }
+            int[] idx = new int[indices.size()];
+            int n = 0;
+            for (Integer i : indices) {
+                idx[n++] = i;
+            }
+            out.add(new CompiledRule(rule.type, idx, anchor, rule.edge,
+                    rule.maxDistanceMm * BoardGeometry.UNITS_PER_MM, rule.weight));
+        }
+        return out.toArray(new CompiledRule[0]);
+    }
+
+    @NonNull
+    private static String key(String designator) {
+        return designator == null ? "" : designator.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** An {@link AestheticRule} resolved to component indices. */
+    static final class CompiledRule {
+        @NonNull
+        final AestheticRule.RuleType type;
+        @NonNull
+        final int[] indices;
+        /** Anchor component index for KEEP_NEAR, else {@code -1}. */
+        final int anchor;
+        @NonNull
+        final AestheticRule.BoardEdge edge;
+        final double maxDistanceUnits;
+        final double weight;
+
+        CompiledRule(@NonNull AestheticRule.RuleType type, @NonNull int[] indices, int anchor,
+                @NonNull AestheticRule.BoardEdge edge, double maxDistanceUnits, double weight) {
+            this.type = type;
+            this.indices = indices;
+            this.anchor = anchor;
+            this.edge = edge;
+            this.maxDistanceUnits = maxDistanceUnits;
+            this.weight = weight;
+        }
     }
 
     /**
@@ -396,6 +688,11 @@ public final class PlacementCostEvaluator {
         final int[] segY2;
         final int[] segNet;
 
+        /** Rules compiled for {@link #compiledFrom}; reused while the config's list is the same. */
+        @NonNull
+        private CompiledRule[] compiledRules = new CompiledRule[0];
+        private List<AestheticRule> compiledFrom;
+
         Workspace(@NonNull PlacementProblem problem) {
             int n = problem.components.size();
             this.left = new int[n];
@@ -425,6 +722,16 @@ public final class PlacementCostEvaluator {
             this.segX2 = new int[totalPossibleSegments];
             this.segY2 = new int[totalPossibleSegments];
             this.segNet = new int[totalPossibleSegments];
+        }
+
+        /** The config's rules resolved for this problem, compiled on first use only. */
+        @NonNull
+        CompiledRule[] rules(@NonNull PlacementProblem problem, @NonNull PlacementConfig config) {
+            if (compiledFrom != config.aestheticRules) {
+                compiledRules = compile(problem, config.aestheticRules);
+                compiledFrom = config.aestheticRules;
+            }
+            return compiledRules;
         }
     }
 }
