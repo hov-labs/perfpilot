@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.domain.placement.AestheticRule;
+import com.sic.proto.domain.placement.AnchorSpec;
 import com.sic.proto.domain.placement.PlacementPreset;
 
 import org.junit.Test;
@@ -15,6 +16,7 @@ import org.junit.Test;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -281,6 +283,48 @@ public class GeminiLayoutAdvisorTest {
         } catch (MiniJson.JsonException expected) {
             // ok
         }
+    }
+
+    @Test
+    public void parsesAnchorsDroppingInventedPartsDuplicatesAndUnknownZones() throws Exception {
+        String plan = "{\"circuitName\": \"Бегущие огни\", \"rules\": [],"
+                + " \"anchors\": ["
+                + "{\"designators\": [\"LED1\", \"led2\", \"LED3\", \"LED4\", \"LED42\"],"
+                + " \"zone\": \"TOP_ROW\", \"uniformRotation\": true},"
+                + "{\"designators\": [\"J1\", \"LED1\"], \"zone\": \"bottom_edge\"},"
+                + "{\"designators\": [\"U1\"], \"zone\": \"MIDDLE\"},"
+                + "{\"designators\": [\"Q7\"], \"zone\": \"CENTER\"},"
+                + "{\"designators\": [\"U1\"], \"zone\": \"CENTER\","
+                + " \"uniformRotation\": false}]}";
+        LayoutPlan p = advise(ok(plan), KEY, null);
+        // Anchors alone are a usable answer.
+        assertEquals(LayoutPlan.Source.GEMINI, p.source);
+        assertTrue(p.rules.isEmpty());
+        assertEquals(Arrays.asList(
+                new AnchorSpec(Arrays.asList("LED1", "LED2", "LED3", "LED4"),
+                        AnchorSpec.AnchorZone.TOP_ROW, true),
+                new AnchorSpec(Collections.singletonList("J1"),
+                        AnchorSpec.AnchorZone.BOTTOM_EDGE, true),
+                new AnchorSpec(Collections.singletonList("U1"),
+                        AnchorSpec.AnchorZone.CENTER, false)), p.anchors);
+
+        // At most 6 groups.
+        StringBuilder many = new StringBuilder("{\"rules\": [], \"anchors\": [");
+        for (int i = 1; i <= 6; i++) {
+            many.append("{\"designators\": [\"LED").append(i)
+                    .append("\"], \"zone\": \"CENTER\"},");
+        }
+        many.append("{\"designators\": [\"J1\"], \"zone\": \"LEFT_EDGE\"}]}");
+        assertEquals(LayoutPlanJsonParser.MAX_ANCHOR_GROUPS, advise(ok(many.toString()), KEY,
+                null).anchors.size());
+
+        // Missing or broken "anchors" is fine; no rules and no anchors is still a fallback.
+        assertTrue(advise(ok(PLAN), KEY, null).anchors.isEmpty());
+        assertFallback(advise(ok("{\"rules\": [], \"anchors\": {\"x\": 1}}"), KEY, null),
+                GeminiLayoutAdvisor.REASON_NO_VALID_RULES);
+        // The offline fallback brings its own anchors.
+        assertFalse(advise(ok(PLAN), "", null).anchors.isEmpty());
+        assertTrue(GeminiLayoutAdvisor.SYSTEM_PROMPT.contains("NEVER anchor ordinary resistors"));
     }
 
     private static void assertFallback(LayoutPlan plan, String reason) {

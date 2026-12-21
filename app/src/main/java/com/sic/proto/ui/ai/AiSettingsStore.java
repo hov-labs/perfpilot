@@ -29,6 +29,7 @@ public final class AiSettingsStore {
     private static final String KEY_W_EDGE = "arrange_w_connector_edge";
     private static final String KEY_W_AESTHETICS = "arrange_w_aesthetics";
     private static final String KEY_USE_AI = "arrange_use_ai";
+    private static final String KEY_PIN_ANCHORS = "arrange_pin_ai_anchors";
 
     @NonNull
     private final SharedPreferences prefs;
@@ -127,7 +128,8 @@ public final class AiSettingsStore {
                 prefs.getFloat(KEY_W_CLEARANCE, (float) d.weightClearance),
                 prefs.getFloat(KEY_W_EDGE, (float) d.weightConnectorEdge),
                 prefs.getFloat(KEY_W_AESTHETICS, (float) d.weightAesthetics),
-                prefs.getBoolean(KEY_USE_AI, d.useAiAdvisor));
+                prefs.getBoolean(KEY_USE_AI, d.useAiAdvisor),
+                prefs.getBoolean(KEY_PIN_ANCHORS, d.pinAiAnchors));
     }
 
     public void saveArrangeOptions(@NonNull ArrangeOptions options) {
@@ -139,6 +141,7 @@ public final class AiSettingsStore {
                 .putFloat(KEY_W_EDGE, (float) options.weightConnectorEdge)
                 .putFloat(KEY_W_AESTHETICS, (float) options.weightAesthetics)
                 .putBoolean(KEY_USE_AI, options.useAiAdvisor)
+                .putBoolean(KEY_PIN_ANCHORS, options.pinAiAnchors)
                 .apply();
     }
 }

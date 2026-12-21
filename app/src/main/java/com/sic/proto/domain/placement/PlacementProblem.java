@@ -140,6 +140,26 @@ public final class PlacementProblem {
                 netSpecs);
     }
 
+    /**
+     * Copy of this problem where the given parts are temporarily fixed at the given poses
+     * (TASK-012 AI anchors): the annealer treats them like user-locked parts. Nothing is written
+     * back to Room; other parts are unchanged.
+     */
+    @NonNull
+    public PlacementProblem withFixedPoses(@NonNull Map<Long, ComponentPose> fixedPoses) {
+        if (fixedPoses.isEmpty()) {
+            return this;
+        }
+        List<ComponentSpec> specs = new ArrayList<>(components.size());
+        for (ComponentSpec c : components) {
+            ComponentPose pose = fixedPoses.get(c.componentId);
+            specs.add(pose == null ? c : new ComponentSpec(c.componentId, c.designator,
+                    c.category, c.widthUnits, c.heightUnits, c.localPinOffsets, pose.xUnits,
+                    pose.yUnits, pose.rotationDeg, true, true));
+        }
+        return new PlacementProblem(boardWidthUnits, boardHeightUnits, gridStepUnits, specs, nets);
+    }
+
     /** Immutable geometry and state descriptor of a single component in the problem. */
     public static final class ComponentSpec {
         public final long componentId;

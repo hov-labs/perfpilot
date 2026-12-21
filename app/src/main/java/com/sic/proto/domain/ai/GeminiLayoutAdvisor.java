@@ -50,7 +50,14 @@ public final class GeminiLayoutAdvisor {
             + "blinker, voltage regulator, amplifier, sensor board, ...).\n"
             + "2. Suggest how a neat, readable board should look. You never give coordinates: "
             + "a placement optimizer keeps the 2.54 mm grid, avoids overlaps and minimizes "
-            + "jumpers; you only give soft rules.\n"
+            + "jumpers; you give soft rules and, optionally, anchors.\n"
+            + "3. Anchors are pinned first, then the optimizer arranges everything else around "
+            + "them. Put in \"anchors\" ONLY parts that must sit exactly in a fixed place: "
+            + "indicator LEDs (a bar or row), connectors and terminal blocks at an edge, a "
+            + "TO-220 power regulator at an edge, the main IC in the centre if useful. NEVER "
+            + "anchor ordinary resistors, capacitors, diodes or other small support parts - the "
+            + "optimizer places them around the anchors. At most 6 anchor groups, each part in "
+            + "one group only.\n"
             + "Answer with JSON only, exactly this shape:\n"
             + "{\"circuitName\": string, \"explanation\": string, \"recommendedPreset\": "
             + "\"BALANCED\" | \"MIN_JUMPERS\" | \"COMPACT\" | \"NEAT_AESTHETIC\", \"rules\": "
@@ -63,6 +70,12 @@ public final class GeminiLayoutAdvisor {
             + "bottom (edge LEFT/RIGHT/ANY); PARALLEL_GROUP = same orientation, lined up; "
             + "EDGE_PREFERENCE = towards an edge; KEEP_NEAR = designators within maxDistanceMm "
             + "of anchor; CENTER_ZONE = central half of the board. weight 0.1..5 (1 = normal).\n"
+            + "Optional extra field \"anchors\": [{\"designators\": [string], \"zone\": "
+            + "\"TOP_ROW\" | \"BOTTOM_ROW\" | \"LEFT_COLUMN\" | \"RIGHT_COLUMN\" | "
+            + "\"TOP_EDGE\" | \"BOTTOM_EDGE\" | \"LEFT_EDGE\" | \"RIGHT_EDGE\" | \"CENTER\", "
+            + "\"uniformRotation\": true}]. *_ROW / *_COLUMN = the parts in one line along "
+            + "that edge in the given order; *_EDGE = each part at the middle of that edge; "
+            + "CENTER = near the board centre.\n"
             + "Use ONLY designators that exist in the netlist. At most 12 rules. Write "
             + "circuitName (short) and explanation (2-4 plain sentences for a beginner) in the "
             + "language given by languageCode.";
@@ -134,7 +147,7 @@ public final class GeminiLayoutAdvisor {
             }
             LayoutPlanJsonParser.ParsedPlan parsed = LayoutPlanJsonParser.parsePlan(
                     LayoutPlanJsonParser.extractModelText(response.body), designators(details));
-            if (parsed.rules.isEmpty()) {
+            if (parsed.rules.isEmpty() && parsed.anchors.isEmpty()) {
                 return fallback(details, languageCode, REASON_NO_VALID_RULES);
             }
             LayoutPlan offline = LocalAestheticAnalyzer.analyze(details, languageCode);
@@ -143,7 +156,7 @@ public final class GeminiLayoutAdvisor {
             PlacementPreset preset = parsed.preset != null
                     ? parsed.preset : offline.recommendedPreset;
             return new LayoutPlan(LayoutPlan.Source.GEMINI, name, why, parsed.rules, preset,
-                    null);
+                    null, parsed.anchors);
         } catch (SocketTimeoutException e) {
             reason = REASON_TIMEOUT;
         } catch (InterruptedIOException e) {

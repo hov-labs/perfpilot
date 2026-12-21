@@ -4,10 +4,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.sic.proto.domain.placement.AestheticRule;
+import com.sic.proto.domain.placement.AnchorSpec;
 import com.sic.proto.domain.placement.PlacementPreset;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +33,7 @@ public final class LayoutPlanJsonParser {
     static final int MAX_NAME_CHARS = 120;
     static final int MAX_EXPLANATION_CHARS = 1500;
     static final int MAX_RULES = 24;
+    static final int MAX_ANCHOR_GROUPS = 6;
     static final double MIN_WEIGHT = 0.1;
     static final double MAX_WEIGHT = 5.0;
     static final double MIN_DISTANCE_MM = 2.0;
@@ -49,10 +52,14 @@ public final class LayoutPlanJsonParser {
         public final List<AestheticRule> rules;
         /** Rules dropped as invalid or referring only to unknown parts. */
         public final int droppedRules;
+        /** Valid anchor groups: real parts only, each part in one group, at most 6 groups. */
+        @NonNull
+        public final List<AnchorSpec> anchors;
 
         ParsedPlan(@NonNull String circuitName, @NonNull String explanation,
                 @Nullable PlacementPreset preset, @NonNull List<AestheticRule> rules,
-                int droppedRules) {
+                int droppedRules, @NonNull List<AnchorSpec> anchors) {
+            this.anchors = anchors;
             this.circuitName = circuitName;
             this.explanation = explanation;
             this.preset = preset;
@@ -124,7 +131,46 @@ public final class LayoutPlanJsonParser {
                 rules.add(rule);
             }
         }
-        return new ParsedPlan(name, explanation, preset, rules, dropped);
+        return new ParsedPlan(name, explanation, preset, rules, dropped,
+                anchors(MiniJson.get(root, "anchors"), known));
+    }
+
+    /**
+     * Optional {@code "anchors": [{"designators": [...], "zone": "TOP_ROW", "uniformRotation":
+     * true}]}: unknown zones and parts are dropped, a part already used by an earlier group is
+     * dropped, empty groups are dropped, at most {@link #MAX_ANCHOR_GROUPS} groups.
+     */
+    @NonNull
+    private static List<AnchorSpec> anchors(@Nullable Object raw,
+            @NonNull Map<String, String> known) {
+        List<AnchorSpec> out = new ArrayList<>();
+        Set<String> used = new HashSet<>();
+        for (Object group : MiniJson.list(raw)) {
+            if (out.size() >= MAX_ANCHOR_GROUPS) {
+                break;
+            }
+            if (!(group instanceof Map)) {
+                continue;
+            }
+            AnchorSpec.AnchorZone zone = AnchorSpec.AnchorZone.parse(
+                    MiniJson.string(MiniJson.get(group, "zone")));
+            if (zone == null) {
+                continue;
+            }
+            List<String> parts = new ArrayList<>();
+            for (Object d : MiniJson.list(MiniJson.get(group, "designators"))) {
+                String real = known.get(key(MiniJson.string(d)));
+                if (real != null && used.add(real)) {
+                    parts.add(real);
+                }
+            }
+            if (parts.isEmpty()) {
+                continue;
+            }
+            Object uniform = MiniJson.get(group, "uniformRotation");
+            out.add(new AnchorSpec(parts, zone, !Boolean.FALSE.equals(uniform)));
+        }
+        return out;
     }
 
     @Nullable

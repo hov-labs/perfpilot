@@ -10,6 +10,7 @@ import androidx.annotation.StringRes;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -85,6 +86,7 @@ public final class ArrangeOptionsSheet {
     private final WeightRow connectorEdge;
     private final WeightRow aesthetics;
     private final MaterialSwitch aiSwitch;
+    private final MaterialCheckBox pinAnchors;
     private final TextView aiStatus;
     private ArrangeOptions options;
     /** Set while the views are updated from code, so their listeners ignore the change. */
@@ -111,6 +113,7 @@ public final class ArrangeOptionsSheet {
                 ArrangeOptions.AESTHETICS);
         aiSwitch = root.findViewById(R.id.arrange_ai_switch);
         aiStatus = root.findViewById(R.id.arrange_ai_status);
+        pinAnchors = root.findViewById(R.id.arrange_pin_anchors);
 
         showOptions();
         refreshAiStatus();
@@ -128,6 +131,12 @@ public final class ArrangeOptionsSheet {
         aiSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (!updating) {
                 options = options.withUseAiAdvisor(checked);
+            }
+            pinAnchors.setEnabled(checked);
+        });
+        pinAnchors.setOnCheckedChangeListener((button, checked) -> {
+            if (!updating) {
+                options = options.withPinAiAnchors(checked);
             }
         });
         root.findViewById(R.id.arrange_api_key).setOnClickListener(
@@ -205,6 +214,8 @@ public final class ArrangeOptionsSheet {
         connectorEdge.set(options.weightConnectorEdge);
         aesthetics.set(options.weightAesthetics);
         aiSwitch.setChecked(options.useAiAdvisor);
+        pinAnchors.setChecked(options.pinAiAnchors);
+        pinAnchors.setEnabled(options.useAiAdvisor);
         updating = false;
         showWeightsTitle();
     }

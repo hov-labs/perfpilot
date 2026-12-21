@@ -352,4 +352,9 @@
     <string name="ai_edge_left">У левого края</string>
     <string name="ai_edge_right">У правого края</string>
     <string name="ai_edge_any">У края платы</string>
+
+    <!-- TASK-012: AI anchors -->
+    <string name="arrange_pin_anchors">Фиксировать якоря ИИ (отжиг вокруг них)</string>
+    <string name="ai_insight_anchors">Якоря: %1$s</string>
+    <string name="ai_insight_anchors_fallback">Якоря не поместились — расстановка без них</string>
 </resources>

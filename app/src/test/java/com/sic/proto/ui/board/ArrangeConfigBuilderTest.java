@@ -126,6 +126,26 @@ public class ArrangeConfigBuilderTest {
     }
 
     @Test
+    public void anchorsArePinnedOnlyWithTheAdvisorAndTheOption() {
+        LayoutPlan plan = plan();
+        assertFalse(plan.anchors.isEmpty());
+        ArrangeOptions d = ArrangeOptions.defaults();
+        assertTrue("pinned by default", d.pinAiAnchors);
+        assertFalse("AI off", ArrangeConfigBuilder.shouldPinAnchors(d, plan));
+        ArrangeOptions ai = d.withUseAiAdvisor(true);
+        assertTrue(ArrangeConfigBuilder.shouldPinAnchors(ai, plan));
+        assertFalse(ArrangeConfigBuilder.shouldPinAnchors(ai.withPinAiAnchors(false), plan));
+        assertFalse(ArrangeConfigBuilder.shouldPinAnchors(ai, null));
+        assertFalse(ArrangeConfigBuilder.shouldPinAnchors(ai, emptyPlan()));
+        // Presets and custom weights keep the choice.
+        ArrangeOptions off = ai.withPinAiAnchors(false);
+        assertFalse(off.withPreset(PlacementPreset.NEAT_AESTHETIC).pinAiAnchors);
+        assertFalse(off.withWeights(1, 1, 1, 1, 1).pinAiAnchors);
+        assertTrue(off.toString().contains("anchors=false"));
+        assertFalse(off.equals(ai));
+    }
+
+    @Test
     public void optionsAreValueObjects() {
         ArrangeOptions a = ArrangeOptions.ofPreset(PlacementPreset.MIN_JUMPERS, true);
         ArrangeOptions b = ArrangeOptions.defaults().withUseAiAdvisor(true)

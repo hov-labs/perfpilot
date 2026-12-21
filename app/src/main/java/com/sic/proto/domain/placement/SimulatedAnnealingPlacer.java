@@ -46,6 +46,47 @@ public final class SimulatedAnnealingPlacer {
     }
 
     /**
+     * Two-phase AI layout (TASK-012, ADR-010). Phase 1: {@link AnchorPlacer} puts the anchor
+     * parts on fixed grid places (rows, edges, centre). Phase 2: the usual multi-start annealing
+     * arranges all other free parts around those temporarily fixed anchors. If that leaves no
+     * overlap-free layout, the plain run without fixed anchors is returned instead
+     * ({@link PlacementResult#anchorsFallback}). User locks are untouched: the anchors are fixed
+     * only inside this run.
+     */
+    @NonNull
+    public PlacementResult placeWithAnchors(
+            @NonNull ProjectWithDetails details,
+            @NonNull PlacementConfig config,
+            @NonNull List<AnchorSpec> anchors,
+            @Nullable AtomicBoolean cancelled) {
+        return placeWithAnchors(PlacementProblem.from(details), config, anchors, cancelled);
+    }
+
+    /** {@link #placeWithAnchors(ProjectWithDetails, PlacementConfig, List, AtomicBoolean)}. */
+    @NonNull
+    public PlacementResult placeWithAnchors(
+            @NonNull PlacementProblem problem,
+            @NonNull PlacementConfig config,
+            @NonNull List<AnchorSpec> anchors,
+            @Nullable AtomicBoolean cancelled) {
+        AnchorPlacer.AnchorPlacementResult phase1 = anchors.isEmpty()
+                ? null : AnchorPlacer.place(problem, anchors);
+        if (phase1 == null || phase1.isEmpty()) {
+            return place(problem, config, cancelled);
+        }
+        PlacementResult phase2 = place(problem.withFixedPoses(phase1.anchoredPoses), config,
+                cancelled);
+        if (phase2.cancelled || phase2.feasible) {
+            return phase2.withAnchors(
+                    phase2.cancelled ? Collections.<String>emptyList()
+                            : phase1.anchoredDesignators, false);
+        }
+        // Too tight around the anchors: never fail, arrange everything freely instead.
+        return place(problem, config, cancelled).withAnchors(
+                Collections.<String>emptyList(), true);
+    }
+
+    /**
      * Runs multi-start Simulated Annealing on a pure {@link PlacementProblem}.
      *
      * @param problem   board, components, and nets

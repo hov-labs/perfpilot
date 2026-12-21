@@ -26,6 +26,7 @@ import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.repository.ProtoRepository;
 import com.sic.proto.domain.ai.GeminiLayoutAdvisor;
 import com.sic.proto.domain.ai.LayoutPlan;
+import com.sic.proto.domain.placement.PlacementConfig;
 import com.sic.proto.domain.placement.PlacementResult;
 import com.sic.proto.domain.placement.SimulatedAnnealingPlacer;
 import com.sic.proto.domain.routing.GridRouter;
@@ -87,6 +88,10 @@ public class BoardEditorActivity extends ProjectScreenActivity
     /** Plan shown on the AI card, {@code null} when the card is hidden. */
     @Nullable
     private LayoutPlan shownPlan;
+    /** Anchor line of the shown plan ("Anchors: LED1, ..."), {@code null} if none. */
+    @Nullable
+    private String shownAnchors;
+    private TextView aiAnchors;
 
     @Nullable
     private BoardModel model;
@@ -118,6 +123,10 @@ public class BoardEditorActivity extends ProjectScreenActivity
     /** AI plan of the last successful run, shown together with {@link #pendingSummary}. */
     @Nullable
     private LayoutPlan pendingPlan;
+    /** Anchor parts that stayed fixed in the last run, shown with {@link #pendingPlan}. */
+    @NonNull
+    private List<String> pendingAnchors = Collections.emptyList();
+    private boolean pendingAnchorsFallback;
     @Nullable
     private Snackbar undoSnackbar;
     @Nullable
@@ -149,6 +158,7 @@ public class BoardEditorActivity extends ProjectScreenActivity
         aiBadge = findViewById(R.id.ai_insight_badge);
         aiTitle = findViewById(R.id.ai_insight_title);
         aiText = findViewById(R.id.ai_insight_text);
+        aiAnchors = findViewById(R.id.ai_insight_anchors);
         aiCard.setOnClickListener(v -> showAiDetails());
         findViewById(R.id.ai_insight_close).setOnClickListener(v -> hideAiInsight());
 
@@ -221,9 +231,13 @@ public class BoardEditorActivity extends ProjectScreenActivity
             LayoutPlan plan = pendingPlan;
             pendingSummary = null;
             pendingPlan = null;
+            List<String> anchors = pendingAnchors;
+            boolean anchorsFallback = pendingAnchorsFallback;
+            pendingAnchors = Collections.emptyList();
+            pendingAnchorsFallback = false;
             showArrangeSummary(summary);
             if (plan != null) {
-                showAiInsight(plan);
+                showAiInsight(plan, anchorLine(anchors, anchorsFallback));
             }
         }
     }
@@ -493,9 +507,15 @@ public class BoardEditorActivity extends ProjectScreenActivity
                             .advise(input, language, cancel);
                     runOnUiThread(() -> showPhase(cancel, R.string.board_arrange_arranging));
                 }
-                PlacementResult result = cancel.get() ? null
-                        : new SimulatedAnnealingPlacer().place(input,
-                                ArrangeConfigBuilder.buildConfig(options, plan), cancel);
+                PlacementResult result = null;
+                if (!cancel.get()) {
+                    // TASK-012: pin the AI anchors first, then anneal the rest around them.
+                    PlacementConfig config = ArrangeConfigBuilder.buildConfig(options, plan);
+                    SimulatedAnnealingPlacer placer = new SimulatedAnnealingPlacer();
+                    result = ArrangeConfigBuilder.shouldPinAnchors(options, plan)
+                            ? placer.placeWithAnchors(input, config, plan.anchors, cancel)
+                            : placer.place(input, config, cancel);
+                }
                 callback.onSuccess(new ArrangeOutcome(result, plan));
             } catch (RuntimeException e) {
                 callback.onError(e);
@@ -534,6 +554,8 @@ public class BoardEditorActivity extends ProjectScreenActivity
         repository.updatePlacements(updates, UiCallback.of(this, ignored -> {
             pendingSummary = before;
             pendingPlan = outcome.plan;
+            pendingAnchors = result.anchoredDesignators;
+            pendingAnchorsFallback = result.anchorsFallback;
             reload();
         }, error -> {
             snack(R.string.board_save_failed);
@@ -642,8 +664,11 @@ public class BoardEditorActivity extends ProjectScreenActivity
     // ------------------------------------------------------------------ AI card
 
     /** Source badge, circuit name and the start of the explanation above the board. */
-    private void showAiInsight(@NonNull LayoutPlan plan) {
+    private void showAiInsight(@NonNull LayoutPlan plan, @Nullable String anchorLine) {
         shownPlan = plan;
+        shownAnchors = anchorLine;
+        aiAnchors.setText(anchorLine);
+        aiAnchors.setVisibility(anchorLine != null ? View.VISIBLE : View.GONE);
         boolean gemini = plan.source == LayoutPlan.Source.GEMINI;
         aiBadge.setText(AiTexts.sourceBadge(this, plan));
         ViewCompat.setBackgroundTintList(aiBadge, ColorStateList.valueOf(MaterialColors.getColor(
@@ -661,8 +686,19 @@ public class BoardEditorActivity extends ProjectScreenActivity
         aiCard.setVisibility(View.VISIBLE);
     }
 
+    /** "Anchors: LED1, LED2, J1", the "did not fit" note, or {@code null}. */
+    @Nullable
+    private String anchorLine(@NonNull List<String> anchors, boolean fallback) {
+        if (fallback) {
+            return getString(R.string.ai_insight_anchors_fallback);
+        }
+        return anchors.isEmpty() ? null
+                : getString(R.string.ai_insight_anchors, String.join(", ", anchors));
+    }
+
     private void hideAiInsight() {
         shownPlan = null;
+        shownAnchors = null;
         aiCard.setVisibility(View.GONE);
     }
 
@@ -674,7 +710,8 @@ public class BoardEditorActivity extends ProjectScreenActivity
         }
         new MaterialAlertDialogBuilder(this)
                 .setTitle(plan.circuitName)
-                .setMessage(AiTexts.details(this, plan))
+                .setMessage(shownAnchors == null ? AiTexts.details(this, plan)
+                        : shownAnchors + "\n\n" + AiTexts.details(this, plan))
                 .setPositiveButton(R.string.action_ok, null)
                 .show();
     }

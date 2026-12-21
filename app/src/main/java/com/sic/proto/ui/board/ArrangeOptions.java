@@ -60,10 +60,24 @@ public final class ArrangeOptions {
     public final double weightAesthetics;
     /** Ask the layout advisor (Gemini, offline fallback) for neatness rules before placing. */
     public final boolean useAiAdvisor;
+    /**
+     * Pin the advisor's anchor parts first and anneal the rest around them (TASK-012); only
+     * used with {@link #useAiAdvisor}.
+     */
+    public final boolean pinAiAnchors;
 
+    /** Options with AI anchors pinned (the default). */
     public ArrangeOptions(@Nullable PlacementPreset preset, double weightCrossings,
             double weightWireLength, double weightClearance, double weightConnectorEdge,
             double weightAesthetics, boolean useAiAdvisor) {
+        this(preset, weightCrossings, weightWireLength, weightClearance, weightConnectorEdge,
+                weightAesthetics, useAiAdvisor, true);
+    }
+
+    public ArrangeOptions(@Nullable PlacementPreset preset, double weightCrossings,
+            double weightWireLength, double weightClearance, double weightConnectorEdge,
+            double weightAesthetics, boolean useAiAdvisor, boolean pinAiAnchors) {
+        this.pinAiAnchors = pinAiAnchors;
         this.preset = preset;
         this.weightCrossings = CROSSINGS.snap(weightCrossings);
         this.weightWireLength = WIRE_LENGTH.snap(weightWireLength);
@@ -87,13 +101,13 @@ public final class ArrangeOptions {
     public static ArrangeOptions ofPreset(@NonNull PlacementPreset preset, boolean useAiAdvisor) {
         return new ArrangeOptions(preset, preset.crossings, preset.wireLength, preset.clearance,
                 preset.connectorEdge, preset.aesthetics,
-                useAiAdvisor || preset == PlacementPreset.NEAT_AESTHETIC);
+                useAiAdvisor || preset == PlacementPreset.NEAT_AESTHETIC, true);
     }
 
-    /** Switches to a preset, keeping the AI choice (or turning it on for the neat preset). */
+    /** Switches to a preset, keeping the AI choices (or turning AI on for the neat preset). */
     @NonNull
     public ArrangeOptions withPreset(@NonNull PlacementPreset newPreset) {
-        return ofPreset(newPreset, useAiAdvisor);
+        return ofPreset(newPreset, useAiAdvisor).withPinAiAnchors(pinAiAnchors);
     }
 
     /** Custom weights: the preset is dropped. */
@@ -101,13 +115,19 @@ public final class ArrangeOptions {
     public ArrangeOptions withWeights(double crossings, double wireLength, double clearance,
             double connectorEdge, double aesthetics) {
         return new ArrangeOptions(null, crossings, wireLength, clearance, connectorEdge,
-                aesthetics, useAiAdvisor);
+                aesthetics, useAiAdvisor, pinAiAnchors);
     }
 
     @NonNull
     public ArrangeOptions withUseAiAdvisor(boolean value) {
         return new ArrangeOptions(preset, weightCrossings, weightWireLength, weightClearance,
-                weightConnectorEdge, weightAesthetics, value);
+                weightConnectorEdge, weightAesthetics, value, pinAiAnchors);
+    }
+
+    @NonNull
+    public ArrangeOptions withPinAiAnchors(boolean value) {
+        return new ArrangeOptions(preset, weightCrossings, weightWireLength, weightClearance,
+                weightConnectorEdge, weightAesthetics, useAiAdvisor, value);
     }
 
     public boolean isCustom() {
@@ -129,21 +149,24 @@ public final class ArrangeOptions {
                 && Double.compare(weightClearance, that.weightClearance) == 0
                 && Double.compare(weightConnectorEdge, that.weightConnectorEdge) == 0
                 && Double.compare(weightAesthetics, that.weightAesthetics) == 0
-                && useAiAdvisor == that.useAiAdvisor;
+                && useAiAdvisor == that.useAiAdvisor
+                && pinAiAnchors == that.pinAiAnchors;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(preset, weightCrossings, weightWireLength, weightClearance,
-                weightConnectorEdge, weightAesthetics, useAiAdvisor);
+                weightConnectorEdge, weightAesthetics, useAiAdvisor, pinAiAnchors);
     }
 
     @NonNull
     @Override
     public String toString() {
         return String.format(Locale.ROOT,
-                "ArrangeOptions{%s, cross=%.1f, wire=%.1f, clear=%.1f, edge=%.1f, aesth=%.1f, ai=%b}",
+                "ArrangeOptions{%s, cross=%.1f, wire=%.1f, clear=%.1f, edge=%.1f, aesth=%.1f, ai=%b,"
+                        + " anchors=%b}",
                 preset != null ? preset.name() : "CUSTOM", weightCrossings, weightWireLength,
-                weightClearance, weightConnectorEdge, weightAesthetics, useAiAdvisor);
+                weightClearance, weightConnectorEdge, weightAesthetics, useAiAdvisor,
+                pinAiAnchors);
     }
 }

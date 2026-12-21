@@ -10,12 +10,14 @@ import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.seed.BuiltInTemplates;
 import com.sic.proto.domain.placement.AestheticRule;
+import com.sic.proto.domain.placement.AnchorSpec;
 import com.sic.proto.domain.placement.PlacementPreset;
 
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /** Offline analyzer: LED bars, LED resistors, decoupling caps, ICs, connectors, RU/EN text. */
@@ -78,6 +80,40 @@ public class LocalAestheticAnalyzerTest {
     }
 
     @Test
+    public void anchorsPinTheLedBarConnectorsAndRegulator() {
+        LayoutPlan chaser = LocalAestheticAnalyzer.analyze(TestCircuits.ledChaser(true), "ru");
+        assertEquals(Arrays.asList(
+                new AnchorSpec(Arrays.asList("LED1", "LED2", "LED3", "LED4", "LED5", "LED6"),
+                        AnchorSpec.AnchorZone.TOP_ROW, true),
+                new AnchorSpec(Collections.singletonList("J1"),
+                        AnchorSpec.AnchorZone.BOTTOM_EDGE)), chaser.anchors);
+        // Resistors, capacitors and the IC are never anchors: the annealer places them.
+        for (AnchorSpec a : chaser.anchors) {
+            for (String d : a.designators) {
+                assertFalse(d, d.startsWith("R") || d.startsWith("C") || d.startsWith("U"));
+            }
+        }
+
+        ProjectWithDetails psu = new TestCircuits.Builder("psu", BoardType.ETCHED_SINGLE,
+                7000, 6000)
+                .part("J1", "IN", BuiltInTemplates.CODE_CONN_TERMINAL_2P_508)
+                .part("J2", "OUT", BuiltInTemplates.CODE_CONN_TERMINAL_2P_508)
+                .part("U1", "LM7805", BuiltInTemplates.CODE_REGULATOR_TO220)
+                .part("C1", "100nF", BuiltInTemplates.CODE_CAP_CERAMIC_200MIL)
+                .net("VIN", NetType.POWER, 500.0, "J1:1", "U1:1")
+                .net("GND", NetType.GND, 500.0, "J1:2", "J2:2", "U1:2", "C1:2")
+                .net("VOUT", NetType.POWER, 500.0, "U1:3", "J2:1", "C1:1")
+                .build();
+        LayoutPlan plan = LocalAestheticAnalyzer.analyze(psu, "en");
+        assertEquals(Arrays.asList(
+                new AnchorSpec(Arrays.asList("J1", "J2"), AnchorSpec.AnchorZone.LEFT_EDGE),
+                new AnchorSpec(Collections.singletonList("U1"), AnchorSpec.AnchorZone.TOP_EDGE)),
+                plan.anchors);
+        assertEquals("Linear voltage regulator", plan.circuitName);
+        assertTrue(plan.explanation.contains("Regulator U1"));
+    }
+
+    @Test
     public void explainsInEnglishToo() {
         LayoutPlan en = LocalAestheticAnalyzer.analyze(TestCircuits.ledChaser(true), "en-US");
         assertTrue(en.circuitName, en.circuitName.contains("LED chaser"));
@@ -111,7 +147,7 @@ public class LocalAestheticAnalyzerTest {
     }
 
     @Test
-    public void wideBoardSendsConnectorsLeftAndEmptyProjectsGetNoRules() {
+    public void connectorsGoToAnEdgeAndEmptyProjectsGetNoRules() {
         ProjectWithDetails wide = new TestCircuits.Builder("wide", BoardType.GREEN_PERFBOARD,
                 9000, 5000)
                 .part("J1", "IN", BuiltInTemplates.CODE_CONN_PLS_2)
@@ -119,8 +155,11 @@ public class LocalAestheticAnalyzerTest {
                 .net("IN", NetType.SIGNAL, 1.0, "J1:1", "Q1:2")
                 .build();
         LayoutPlan plan = LocalAestheticAnalyzer.analyze(wide, "en");
-        assertEquals(AestheticRule.BoardEdge.LEFT,
+        // One connector: bottom edge, as a rule and as an anchor (TASK-012).
+        assertEquals(AestheticRule.BoardEdge.BOTTOM,
                 ofType(plan, AestheticRule.RuleType.EDGE_PREFERENCE).get(0).edge);
+        assertEquals(Collections.singletonList(new AnchorSpec(Collections.singletonList("J1"),
+                AnchorSpec.AnchorZone.BOTTOM_EDGE)), plan.anchors);
         assertEquals("Transistor switch", plan.circuitName);
         assertEquals(PlacementPreset.BALANCED, plan.recommendedPreset);
 
@@ -128,6 +167,7 @@ public class LocalAestheticAnalyzerTest {
                 7000, 9000).build();
         LayoutPlan none = LocalAestheticAnalyzer.analyze(empty, "ru");
         assertTrue(none.rules.isEmpty());
+        assertTrue(none.anchors.isEmpty());
         assertEquals(PlacementPreset.BALANCED, none.recommendedPreset);
         assertFalse(none.explanation.isEmpty());
     }

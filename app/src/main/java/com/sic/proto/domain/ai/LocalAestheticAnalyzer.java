@@ -7,10 +7,13 @@ import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.ProjectWithDetails;
+import com.sic.proto.data.seed.BuiltInTemplates;
 import com.sic.proto.domain.placement.AestheticRule;
+import com.sic.proto.domain.placement.AnchorSpec;
 import com.sic.proto.domain.placement.PlacementPreset;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,8 +29,11 @@ import java.util.Map;
  *   <li>a capacitor between power and ground (or between ground and an IC net) is kept within
  *       15 mm of that IC;</li>
  *   <li>ICs → the central zone of the board;</li>
- *   <li>free connectors → the left edge (bottom edge on a tall board).</li>
+ *   <li>free connectors → the bottom edge (one) or the left edge (several);</li>
+ *   <li>a TO-220 regulator → the top edge, or the right edge under an LED bar.</li>
  * </ul>
+ * The LED bar, the connectors and the regulator also become {@link AnchorSpec}s, pinned before
+ * the annealer arranges the rest around them (TASK-012).
  * Names and explanations come in Russian ({@code "ru"}) or English (anything else).
  */
 public final class LocalAestheticAnalyzer {
@@ -48,12 +54,15 @@ public final class LocalAestheticAnalyzer {
         boolean ru = isRussian(languageCode);
         CircuitFacts facts = CircuitFacts.of(details);
         List<AestheticRule> rules = new ArrayList<>();
+        List<AnchorSpec> anchors = new ArrayList<>();
         List<String> notes = new ArrayList<>();
 
-        // 1. LED bar / chaser: one neat row at the top, in number order.
+        // 1. LED bar / chaser: one neat row at the top, in number order (also an anchor).
         List<CircuitFacts.Part> leds = facts.leds();
         if (leds.size() >= 2) {
             rules.add(AestheticRule.alignRow(AestheticRule.BoardEdge.TOP, names(leds)));
+            anchors.add(new AnchorSpec(Arrays.asList(names(leds)),
+                    AnchorSpec.AnchorZone.TOP_ROW, true));
             notes.add(ru
                     ? "Светодиоды " + list(leds) + " выстроены в ровный ряд у верхнего края "
                             + "по порядку номеров — так читается индикаторная линейка."
@@ -127,16 +136,42 @@ public final class LocalAestheticAnalyzer {
                 connectors.add(c);
             }
         }
+        // One connector at the bottom (under an LED bar at the top), several along the left.
         if (!connectors.isEmpty()) {
-            boolean wide = project.boardWidthUnits >= project.boardHeightUnits;
-            AestheticRule.BoardEdge edge = wide
+            boolean several = connectors.size() > 1;
+            AestheticRule.BoardEdge edge = several
                     ? AestheticRule.BoardEdge.LEFT : AestheticRule.BoardEdge.BOTTOM;
             rules.add(AestheticRule.edgePreference(edge, names(connectors)));
+            anchors.add(new AnchorSpec(Arrays.asList(names(connectors)), several
+                    ? AnchorSpec.AnchorZone.LEFT_EDGE : AnchorSpec.AnchorZone.BOTTOM_EDGE));
             notes.add(ru
-                    ? "Разъём " + list(connectors) + " прижат к "
-                            + (wide ? "левому" : "нижнему") + " краю — удобно подключать провода."
-                    : "Connector " + list(connectors) + " goes to the "
-                            + (wide ? "left" : "bottom") + " edge for easy wiring.");
+                    ? (several ? "Разъёмы " : "Разъём ") + list(connectors) + " прижат"
+                            + (several ? "ы" : "") + " к " + (several ? "левому" : "нижнему")
+                            + " краю — удобно подключать провода."
+                    : (several ? "Connectors " : "Connector ") + list(connectors) + " go"
+                            + (several ? "" : "es") + " to the " + (several ? "left" : "bottom")
+                            + " edge for easy wiring.");
+        }
+
+        // 6. A TO-220 regulator at an edge (heat, short input/output wiring).
+        List<CircuitFacts.Part> regulators = new ArrayList<>();
+        for (CircuitFacts.Part p : facts.parts) {
+            if (!p.locked && BuiltInTemplates.CODE_REGULATOR_TO220.equals(p.code)) {
+                regulators.add(p);
+            }
+        }
+        if (!regulators.isEmpty()) {
+            boolean ledBarOnTop = leds.size() >= 2;
+            rules.add(AestheticRule.edgePreference(ledBarOnTop
+                    ? AestheticRule.BoardEdge.RIGHT : AestheticRule.BoardEdge.TOP,
+                    names(regulators)));
+            anchors.add(new AnchorSpec(Arrays.asList(names(regulators)), ledBarOnTop
+                    ? AnchorSpec.AnchorZone.RIGHT_EDGE : AnchorSpec.AnchorZone.TOP_EDGE));
+            notes.add(ru
+                    ? "Стабилизатор " + list(regulators) + " стоит у " + (ledBarOnTop
+                            ? "правого" : "верхнего") + " края — там проще отводить тепло."
+                    : "Regulator " + list(regulators) + " sits at the " + (ledBarOnTop
+                            ? "right" : "top") + " edge where heat is easier to handle.");
         }
 
         if (notes.isEmpty()) {
@@ -152,7 +187,8 @@ public final class LocalAestheticAnalyzer {
         }
         PlacementPreset preset = neat ? PlacementPreset.NEAT_AESTHETIC : PlacementPreset.BALANCED;
         return new LayoutPlan(LayoutPlan.Source.OFFLINE_FALLBACK,
-                circuitName(facts, leds, ics, ru), String.join(" ", notes), rules, preset, null);
+                circuitName(facts, leds, ics, ru), String.join(" ", notes), rules, preset, null,
+                anchors);
     }
 
     static boolean isRussian(@Nullable String languageCode) {

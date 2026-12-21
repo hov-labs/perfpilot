@@ -26,6 +26,16 @@ public final class ArrangeConfigBuilder {
     }
 
     /**
+     * {@code true} when the run should pin the plan's anchors first and anneal around them
+     * (TASK-012): AI on, "Pin AI anchors" on and the plan has anchors.
+     */
+    public static boolean shouldPinAnchors(@NonNull ArrangeOptions options,
+            @Nullable LayoutPlan plan) {
+        return options.useAiAdvisor && options.pinAiAnchors && plan != null
+                && !plan.anchors.isEmpty();
+    }
+
+    /**
      * Weights from {@code options}; the plan's rules only when the AI advisor is on. No fixed
      * seed: every press may offer a different good layout.
      */
