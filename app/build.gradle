@@ -2,6 +2,17 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// ADR-010: the Gemini API key comes from the untracked local.properties (GEMINI_API_KEY=...),
+// never from a file in Git. Missing file or key -> "" (the app then uses offline layout rules).
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def geminiApiKey = (localProperties.getProperty("GEMINI_API_KEY") ?: "").trim()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+
 android {
     namespace 'com.sic.proto'
     compileSdk {
@@ -17,6 +28,8 @@ android {
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
+        buildConfigField "String", "GEMINI_API_KEY", "\"${geminiApiKey}\""
+
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
@@ -30,6 +43,9 @@ android {
                 enable false
             }
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

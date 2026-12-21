@@ -1,5 +1,6 @@
 package com.sic.proto.ui.project;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -10,9 +11,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -20,13 +24,20 @@ import com.google.android.material.tabs.TabLayout;
 import com.sic.proto.R;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.repository.ProtoRepository;
-import com.sic.proto.domain.placement.PlacementConfig;
+import com.sic.proto.domain.ai.GeminiLayoutAdvisor;
+import com.sic.proto.domain.ai.LayoutPlan;
 import com.sic.proto.domain.placement.PlacementResult;
 import com.sic.proto.domain.placement.SimulatedAnnealingPlacer;
 import com.sic.proto.domain.routing.GridRouter;
 import com.sic.proto.domain.routing.RoutingConfig;
 import com.sic.proto.domain.routing.RoutingResult;
 import com.sic.proto.ui.UiCallback;
+import com.sic.proto.ui.ai.AiSettingsStore;
+import com.sic.proto.ui.ai.AiTexts;
+import com.sic.proto.ui.ai.CancellableHttpTransport;
+import com.sic.proto.ui.board.ArrangeConfigBuilder;
+import com.sic.proto.ui.board.ArrangeOptions;
+import com.sic.proto.ui.board.ArrangeOptionsSheet;
 import com.sic.proto.ui.board.AutoArrange;
 import com.sic.proto.ui.board.BoardCanvasView;
 import com.sic.proto.ui.board.BoardModel;
@@ -45,8 +56,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Screen 5 — "Board editor": top / mirrored bottom view fragments (ADR-005, ADR-006) with a shared
  * {@link BoardModel}, placement of unplaced parts, drag, rotate, lock and unplace actions, and the
- * main feature — "Arrange": Simulated Annealing auto-placement (ADR-004) in the background with
- * cancel, a "before → after" summary and Undo. Positions are saved to Room through
+ * main feature — "Arrange": an options sheet (presets, weight sliders, "Smart AI layout"), then
+ * in the background the optional layout advisor (Gemini or offline rules, ADR-010) and Simulated
+ * Annealing auto-placement (ADR-004), with one cancel for both, a "before → after" summary, Undo
+ * and a card explaining what the AI recognised. Positions are saved to Room through
  * {@link ProtoRepository}.
  */
 public class BoardEditorActivity extends ProjectScreenActivity
@@ -67,6 +80,13 @@ public class BoardEditorActivity extends ProjectScreenActivity
     private MaterialButton lockButton;
     private MaterialButton unplaceButton;
     private ExtendedFloatingActionButton arrangeFab;
+    private View aiCard;
+    private TextView aiBadge;
+    private TextView aiTitle;
+    private TextView aiText;
+    /** Plan shown on the AI card, {@code null} when the card is hidden. */
+    @Nullable
+    private LayoutPlan shownPlan;
 
     @Nullable
     private BoardModel model;
@@ -83,11 +103,21 @@ public class BoardEditorActivity extends ProjectScreenActivity
     /** Cancel flag of the running auto-placement, {@code null} when idle. */
     @Nullable
     private AtomicBoolean arrangeCancel;
+    /** Network transport of the running AI analysis, aborted on cancel. */
+    @Nullable
+    private CancellableHttpTransport arrangeTransport;
     @Nullable
     private AlertDialog progressDialog;
+    @Nullable
+    private TextView progressText;
+    @Nullable
+    private BottomSheetDialog optionsSheet;
     /** Summary shown after the reload that follows a successful auto-placement. */
     @Nullable
     private PendingSummary pendingSummary;
+    /** AI plan of the last successful run, shown together with {@link #pendingSummary}. */
+    @Nullable
+    private LayoutPlan pendingPlan;
     @Nullable
     private Snackbar undoSnackbar;
     @Nullable
@@ -115,6 +145,12 @@ public class BoardEditorActivity extends ProjectScreenActivity
         unplaceButton = findViewById(R.id.unplace_button);
         arrangeFab = findViewById(R.id.arrange_fab);
         arrangeFab.setOnClickListener(v -> startArrange());
+        aiCard = findViewById(R.id.ai_insight_card);
+        aiBadge = findViewById(R.id.ai_insight_badge);
+        aiTitle = findViewById(R.id.ai_insight_title);
+        aiText = findViewById(R.id.ai_insight_text);
+        aiCard.setOnClickListener(v -> showAiDetails());
+        findViewById(R.id.ai_insight_close).setOnClickListener(v -> hideAiInsight());
 
         unplacedButton.setOnClickListener(v -> showUnplacedDialog());
         findViewById(R.id.place_all_button).setOnClickListener(v -> placeParts(null));
@@ -182,8 +218,13 @@ public class BoardEditorActivity extends ProjectScreenActivity
         updatePanels();
         if (pendingSummary != null) {
             PendingSummary summary = pendingSummary;
+            LayoutPlan plan = pendingPlan;
             pendingSummary = null;
+            pendingPlan = null;
             showArrangeSummary(summary);
+            if (plan != null) {
+                showAiInsight(plan);
+            }
         }
     }
 
@@ -365,54 +406,113 @@ public class BoardEditorActivity extends ProjectScreenActivity
         }
     }
 
+    /** Result of the background job: the placement ({@code null} if cancelled) and the plan. */
+    private static final class ArrangeOutcome {
+        @Nullable
+        final PlacementResult result;
+        @Nullable
+        final LayoutPlan plan;
+
+        ArrangeOutcome(@Nullable PlacementResult result, @Nullable LayoutPlan plan) {
+            this.result = result;
+            this.plan = plan;
+        }
+    }
+
+    /** "Arrange" FAB: same checks as before, then the options sheet. */
     private void startArrange() {
-        if (model == null || details == null || saving || arrangeCancel != null) {
+        if (!canArrange()) {
             return;
+        }
+        if (optionsSheet != null && optionsSheet.isShowing()) {
+            return;
+        }
+        optionsSheet = ArrangeOptionsSheet.show(this, this::runArrange);
+    }
+
+    /** Shows why the parts cannot be arranged; {@code true} if they can. */
+    private boolean canArrange() {
+        if (model == null || details == null || saving || routingBusy || arrangeCancel != null) {
+            return false;
         }
         if (model.parts.isEmpty()) {
             snack(R.string.board_arrange_no_parts);
+            return false;
+        }
+        if (!AutoArrange.Snapshot.of(model.parts).hasMovableParts()) {
+            snack(R.string.board_arrange_all_locked);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Two phases in the background: (1) with "Smart AI layout" the advisor recognises the circuit
+     * (Gemini, or offline rules without a key / network), (2) Simulated Annealing with the chosen
+     * weights and the plan's rules. One cancel flag stops both.
+     */
+    private void runArrange(@NonNull ArrangeOptions options) {
+        optionsSheet = null;
+        if (!canArrange() || model == null) {
             return;
         }
         AutoArrange.Snapshot snapshot = AutoArrange.Snapshot.of(model.parts);
-        if (!snapshot.hasMovableParts()) {
-            snack(R.string.board_arrange_all_locked);
-            return;
-        }
         dismissUndo();
+        hideAiInsight();
         PendingSummary before = new PendingSummary(snapshot,
                 snapshot.allPlaced() && model.getJumpers() >= 0,
                 model.getJumpers(), model.getWireLengthMm());
 
         AtomicBoolean cancel = new AtomicBoolean(false);
+        CancellableHttpTransport transport = options.useAiAdvisor
+                ? new CancellableHttpTransport() : null;
         arrangeCancel = cancel;
+        arrangeTransport = transport;
         updatePanels();
-        showProgress(cancel);
+        showProgress(cancel, options.useAiAdvisor
+                ? R.string.board_arrange_analyzing : R.string.board_arrange_arranging);
 
         ProjectWithDetails input = details;
-        // No fixed seed: every press may offer a different good layout.
-        PlacementConfig config = PlacementConfig.defaults();
-        UiCallback<PlacementResult> callback = UiCallback.of(this,
-                result -> onArrangeFinished(cancel, result, before),
+        String apiKey = options.useAiAdvisor ? new AiSettingsStore(this).getEffectiveApiKey() : "";
+        String language = currentLanguage();
+        UiCallback<ArrangeOutcome> callback = UiCallback.of(this,
+                outcome -> onArrangeFinished(cancel, outcome, before),
                 error -> onArrangeFailed(cancel));
         if (arrangeExecutor == null) {
             arrangeExecutor = Executors.newSingleThreadExecutor();
         }
         arrangeExecutor.execute(() -> {
             try {
-                callback.onSuccess(new SimulatedAnnealingPlacer().place(input, config, cancel));
+                LayoutPlan plan = null;
+                if (transport != null) {
+                    plan = new GeminiLayoutAdvisor(transport, apiKey, null, 0)
+                            .advise(input, language, cancel);
+                    runOnUiThread(() -> showPhase(cancel, R.string.board_arrange_arranging));
+                }
+                PlacementResult result = cancel.get() ? null
+                        : new SimulatedAnnealingPlacer().place(input,
+                                ArrangeConfigBuilder.buildConfig(options, plan), cancel);
+                callback.onSuccess(new ArrangeOutcome(result, plan));
             } catch (RuntimeException e) {
                 callback.onError(e);
             }
         });
     }
 
-    private void onArrangeFinished(@NonNull AtomicBoolean token, @NonNull PlacementResult result,
+    /** Language of the UI for the advisor's circuit name and explanation. */
+    @NonNull
+    private String currentLanguage() {
+        return getResources().getConfiguration().getLocales().get(0).getLanguage();
+    }
+
+    private void onArrangeFinished(@NonNull AtomicBoolean token, @NonNull ArrangeOutcome outcome,
             @NonNull PendingSummary before) {
         if (token != arrangeCancel) {
             return;
         }
         finishRun();
-        if (result.cancelled) {
+        PlacementResult result = outcome.result;
+        if (result == null || result.cancelled) {
             snack(R.string.board_arrange_cancelled);
             return;
         }
@@ -429,6 +529,7 @@ public class BoardEditorActivity extends ProjectScreenActivity
         updatePanels();
         repository.updatePlacements(updates, UiCallback.of(this, ignored -> {
             pendingSummary = before;
+            pendingPlan = outcome.plan;
             reload();
         }, error -> {
             snack(R.string.board_save_failed);
@@ -446,6 +547,8 @@ public class BoardEditorActivity extends ProjectScreenActivity
 
     private void finishRun() {
         arrangeCancel = null;
+        arrangeTransport = null;
+        progressText = null;
         if (progressDialog != null) {
             progressDialog.dismiss();
             progressDialog = null;
@@ -453,13 +556,32 @@ public class BoardEditorActivity extends ProjectScreenActivity
         updatePanels();
     }
 
-    private void showProgress(@NonNull AtomicBoolean cancel) {
+    private void showProgress(@NonNull AtomicBoolean cancel, @StringRes int phase) {
+        CancellableHttpTransport transport = arrangeTransport;
         progressDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.board_arrange)
                 .setView(R.layout.dialog_arrange_progress)
                 .setCancelable(false)
-                .setNegativeButton(R.string.action_cancel, (d, w) -> cancel.set(true))
+                .setNegativeButton(R.string.action_cancel, (d, w) -> cancelRun(cancel, transport))
                 .show();
+        progressText = progressDialog.findViewById(R.id.arrange_progress_text);
+        showPhase(cancel, phase);
+    }
+
+    /** Updates the progress text if this run is still the current one. */
+    private void showPhase(@NonNull AtomicBoolean token, @StringRes int phase) {
+        if (token == arrangeCancel && progressText != null) {
+            progressText.setText(phase);
+        }
+    }
+
+    /** Stops the AI request in flight and the annealer at once. */
+    private static void cancelRun(@NonNull AtomicBoolean cancel,
+            @Nullable CancellableHttpTransport transport) {
+        cancel.set(true);
+        if (transport != null) {
+            transport.cancel();
+        }
     }
 
     private void showArrangeProblem(@StringRes int message) {
@@ -493,6 +615,7 @@ public class BoardEditorActivity extends ProjectScreenActivity
         if (saving || arrangeCancel != null) {
             return;
         }
+        hideAiInsight();
         saving = true;
         updatePanels();
         repository.updatePlacements(snapshot.toRestoreUpdates(), UiCallback.of(this, ignored -> {
@@ -510,6 +633,46 @@ public class BoardEditorActivity extends ProjectScreenActivity
             undoSnackbar.dismiss();
             undoSnackbar = null;
         }
+    }
+
+    // ------------------------------------------------------------------ AI card
+
+    /** Source badge, circuit name and the start of the explanation above the board. */
+    private void showAiInsight(@NonNull LayoutPlan plan) {
+        shownPlan = plan;
+        boolean gemini = plan.source == LayoutPlan.Source.GEMINI;
+        aiBadge.setText(AiTexts.sourceBadge(this, plan));
+        ViewCompat.setBackgroundTintList(aiBadge, ColorStateList.valueOf(MaterialColors.getColor(
+                aiBadge, gemini ? com.google.android.material.R.attr.colorPrimaryContainer
+                        : com.google.android.material.R.attr.colorSecondaryContainer)));
+        aiBadge.setTextColor(MaterialColors.getColor(aiBadge, gemini
+                ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                : com.google.android.material.R.attr.colorOnSecondaryContainer));
+        aiTitle.setText(plan.circuitName);
+        if (plan.explanation.isEmpty()) {
+            aiText.setText(R.string.ai_insight_no_rules);
+        } else {
+            aiText.setText(plan.explanation);
+        }
+        aiCard.setVisibility(View.VISIBLE);
+    }
+
+    private void hideAiInsight() {
+        shownPlan = null;
+        aiCard.setVisibility(View.GONE);
+    }
+
+    /** Full explanation and the list of applied rules. */
+    private void showAiDetails() {
+        LayoutPlan plan = shownPlan;
+        if (plan == null) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(plan.circuitName)
+                .setMessage(AiTexts.details(this, plan))
+                .setPositiveButton(R.string.action_ok, null)
+                .show();
     }
 
     @NonNull
@@ -672,7 +835,11 @@ public class BoardEditorActivity extends ProjectScreenActivity
     @Override
     protected void onDestroy() {
         if (arrangeCancel != null) {
-            arrangeCancel.set(true);
+            cancelRun(arrangeCancel, arrangeTransport);
+        }
+        if (optionsSheet != null) {
+            optionsSheet.dismiss();
+            optionsSheet = null;
         }
         if (arrangeExecutor != null) {
             arrangeExecutor.shutdown();

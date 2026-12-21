@@ -8,6 +8,7 @@
     android:paddingBottom="8dp">
 
     <TextView
+        android:id="@+id/arrange_progress_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/board_arrange_running"

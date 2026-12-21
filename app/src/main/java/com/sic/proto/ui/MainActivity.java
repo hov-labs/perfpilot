@@ -18,6 +18,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.sic.proto.R;
 import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.data.repository.ProtoRepository;
+import com.sic.proto.ui.ai.AiSettingsDialog;
 import com.sic.proto.ui.project.ProjectScreenActivity;
 import com.sic.proto.ui.project.ProjectWorkspaceActivity;
 
@@ -100,6 +101,10 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_language) {
             showLanguageDialog();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_ai_settings) {
+            AiSettingsDialog.show(this, null);
             return true;
         }
         return super.onOptionsItemSelected(item);
