@@ -808,6 +808,83 @@ public class ProtoRepository {
     }
 
     // -------------------------------------------------------------------------
+    // Assembly progress (Screen 8)
+    // -------------------------------------------------------------------------
+
+    /** Marks one component as mounted / not mounted ({@code isAssembled}). */
+    public void setComponentAssembledSync(long componentId, boolean assembled) {
+        runInTransaction(() -> {
+            ComponentInstanceEntity component = componentDao.getComponentById(componentId);
+            if (component == null) {
+                throw new IllegalArgumentException("Component not found: " + componentId);
+            }
+            if (component.isAssembled != assembled) {
+                component.isAssembled = assembled;
+                componentDao.updateComponent(component);
+                projectDao.touchUpdatedAt(component.projectId, System.currentTimeMillis());
+            }
+        });
+    }
+
+    public void setComponentAssembled(
+            long componentId, boolean assembled, @Nullable DataCallback<Void> callback) {
+        runAsync(() -> {
+            setComponentAssembledSync(componentId, assembled);
+            return null;
+        }, callback);
+    }
+
+    /** Sets {@code isCompleted} on all given route segments in one transaction. */
+    public void setSegmentsCompletedSync(
+            long projectId, @NonNull Collection<Long> segmentIds, boolean completed) {
+        runInTransaction(() -> {
+            for (Long id : segmentIds) {
+                if (id != null) {
+                    routeSegmentDao.setSegmentCompleted(id, completed);
+                }
+            }
+            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+        });
+    }
+
+    public void setSegmentsCompleted(
+            long projectId,
+            @NonNull Collection<Long> segmentIds,
+            boolean completed,
+            @Nullable DataCallback<Void> callback) {
+        List<Long> copy = new ArrayList<>(segmentIds);
+        runAsync(() -> {
+            setSegmentsCompletedSync(projectId, copy, completed);
+            return null;
+        }, callback);
+    }
+
+    /** "Reset assembly progress": every component and route segment of the project back to not done. */
+    public void resetAssemblyProgressSync(long projectId) {
+        runInTransaction(() -> {
+            for (ComponentInstanceEntity c : componentDao.getComponentsByProjectId(projectId)) {
+                if (c.isAssembled) {
+                    c.isAssembled = false;
+                    componentDao.updateComponent(c);
+                }
+            }
+            for (RouteSegmentEntity s : routeSegmentDao.getSegmentsByProjectId(projectId)) {
+                if (s.isCompleted) {
+                    routeSegmentDao.setSegmentCompleted(s.id, false);
+                }
+            }
+            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+        });
+    }
+
+    public void resetAssemblyProgress(long projectId, @Nullable DataCallback<Void> callback) {
+        runAsync(() -> {
+            resetAssemblyProgressSync(projectId);
+            return null;
+        }, callback);
+    }
+
+    // -------------------------------------------------------------------------
     // Internal async helper
     // -------------------------------------------------------------------------
 

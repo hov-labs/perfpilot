@@ -169,7 +169,8 @@ public class AppDatabaseInstrumentedTest {
         assertEquals(2, database.componentInstanceDao()
                 .getUnconnectedPinsByProjectId(projectId).size());
         assertEquals(0, database.routeSegmentDao().getSegmentsByNetId(ledNetId).size());
-        assertEquals(1, database.routeSegmentDao().getSegmentsByProjectId(projectId).size());
+        // deleteNetSync also clears the project's stale routes (TASK-006b).
+        assertEquals(0, database.routeSegmentDao().getSegmentsByProjectId(projectId).size());
 
         // 7. Cascade delete project removes components, pins, nets, and route segments
         int deletedRows = repository.deleteProjectSync(projectId);

@@ -24,6 +24,40 @@
     <string name="screen_export_bom_desc">Bill of materials, wire lengths, soldering map, 1:1 PDF, continuity test list</string>
     <string name="screen_step_assembly">Step-by-step assembly</string>
     <string name="screen_step_assembly_desc">Highlights each part and its solder points in order</string>
+    <string name="assembly_board_description">Board with the current assembly step highlighted. Drag to move, pinch to zoom.</string>
+    <string name="assembly_progress">Step %1$d of %2$d · %3$d%% done</string>
+    <string name="assembly_all_steps">All steps</string>
+    <string name="assembly_reset_progress">Reset progress</string>
+    <string name="assembly_reset_confirm">Mark every step as not done? Parts and wiring on the board stay as they are.</string>
+    <string name="assembly_reset_action">Reset</string>
+    <string name="assembly_empty">No parts on the board yet. Place them in the board editor first.</string>
+    <string name="assembly_open_editor">Open board editor</string>
+    <string name="assembly_prev">Back</string>
+    <string name="assembly_next">Next</string>
+    <string name="assembly_done_next">Done — next</string>
+    <string name="assembly_unmark">Unmark</string>
+    <string name="assembly_finish">Finish</string>
+    <string name="assembly_step_component">Install %1$s</string>
+    <string name="assembly_step_component_value">Install %1$s (%2$s)</string>
+    <string name="assembly_step_jumper">Install the %1$s jumper</string>
+    <string name="assembly_step_jumper_unnamed">Install a jumper</string>
+    <string name="assembly_step_bottom">Solder the %1$s net on the bottom</string>
+    <string name="assembly_step_final">Check before power-on</string>
+    <string name="assembly_holes">Holes: %1$s</string>
+    <string name="assembly_jumper_ends">From %1$s to %2$s, on the component side</string>
+    <string name="assembly_bottom_pins">Pins: %1$s</string>
+    <string name="assembly_polarity_anode">Polarized: anode (A) → square ring %1$s</string>
+    <string name="assembly_polarity_plus">Polarized: “+” lead → square ring %1$s</string>
+    <string name="assembly_polarity_pin1">Key: pin 1 → square ring %1$s</string>
+    <string name="assembly_final_hint">Power off. Short check: the meter must NOT beep (∞ Ω). Continuity: it must beep (≈0 Ω).</string>
+    <string name="assembly_final_empty">No pairs to check — add nets in the connections editor.</string>
+    <string name="assembly_check_short">Short %1$s: %2$s — %3$s → ∞ Ω</string>
+    <string name="assembly_check_continuity">Net %1$s: %2$s — %3$s → 0 Ω</string>
+    <string name="assembly_finish_title">Assembly finished</string>
+    <string name="assembly_finish_all">All checks are ticked. You can connect power — start with a current-limited supply.</string>
+    <string name="assembly_finish_partial_title">The check is not finished</string>
+    <string name="assembly_finish_partial">Multimeter pairs ticked: %1$d of %2$d. Finish the check before powering on.</string>
+    <string name="assembly_save_failed">Could not save the assembly progress</string>
 
     <!-- Actions -->
     <string name="action_new_project">New project</string>
@@ -86,7 +120,6 @@
     <string name="board_view_top">Top view</string>
     <string name="board_view_bottom">Bottom view</string>
 
-    <string name="stub_coming_soon">Coming in a later stage</string>
 
     <!-- TASK-003: common -->
     <string name="action_add">Add</string>
@@ -177,7 +210,7 @@
     <string name="board_rotate">Rotate 90°</string>
     <string name="board_lock">Lock</string>
     <string name="board_unlock">Unlock</string>
-    <string name="board_unplace">Remove from board</string>
+    <string name="board_unplace">Remove</string>
     <string name="board_arrange">Arrange</string>
     <string name="board_arrange_running">Searching for a good layout…</string>
     <string name="board_arrange_no_parts">There are no parts yet — add them in the parts library</string>

@@ -46,20 +46,20 @@ public class BoardCanvasView extends View {
     }
 
     // Board palette per BoardType (fixed colours imitate the real material).
-    private static final int BROWN_BOARD = 0xFFB07A45;
-    private static final int BROWN_PAD = 0xFFD9964A;
-    private static final int BROWN_HOLE = 0xFF3B2A1A;
-    private static final int GREEN_BOARD = 0xFF2E7D4F;
-    private static final int GREEN_PAD = 0xFFD8DCCB;
-    private static final int GREEN_HOLE = 0xFF1B2A21;
-    private static final int ETCHED_BOARD = 0xFFEDE3C8;
-    private static final int ETCHED_DOT = 0xFFC9BA92;
-    private static final int COPPER = 0xFFC8813A;
-    private static final int SOLDER = 0xFFF1F1F1;
-    private static final int OUTLINE = 0xFF263238;
+    static final int BROWN_BOARD = 0xFFB07A45;
+    static final int BROWN_PAD = 0xFFD9964A;
+    static final int BROWN_HOLE = 0xFF3B2A1A;
+    static final int GREEN_BOARD = 0xFF2E7D4F;
+    static final int GREEN_PAD = 0xFFD8DCCB;
+    static final int GREEN_HOLE = 0xFF1B2A21;
+    static final int ETCHED_BOARD = 0xFFEDE3C8;
+    static final int ETCHED_DOT = 0xFFC9BA92;
+    static final int COPPER = 0xFFC8813A;
+    static final int SOLDER = 0xFFF1F1F1;
+    static final int OUTLINE = 0xFF263238;
 
-    private static final int PAD_DIAMETER_UNITS = 180;
-    private static final int HOLE_DIAMETER_UNITS = 90;
+    static final int PAD_DIAMETER_UNITS = 180;
+    static final int HOLE_DIAMETER_UNITS = 90;
 
     private final BoardViewport viewport = new BoardViewport();
     private final float density;
@@ -427,13 +427,18 @@ public class BoardCanvasView extends View {
 
         int width = getWidth();
         int height = getHeight();
+        // Holes strictly inside the outline: first row/column one step in, and never closer to
+        // an edge than a pad radius, so no half pads stick out of the board.
+        int edge = PAD_DIAMETER_UNITS / 2;
+        int maxX = m.boardWidthUnits - edge;
+        int maxY = m.boardHeightUnits - edge;
         int count = 0;
-        for (int y = 0; y <= m.boardHeightUnits; y += step * stride) {
+        for (int y = step; y <= maxY; y += step * stride) {
             float sy = viewport.toScreenY(y);
             if (sy < -stepPx || sy > height + stepPx) {
                 continue;
             }
-            for (int x = 0; x <= m.boardWidthUnits; x += step * stride) {
+            for (int x = step; x <= maxX; x += step * stride) {
                 float sx = viewport.toScreenX(x);
                 if (sx < -stepPx || sx > width + stepPx || count + 2 > gridPoints.length) {
                     continue;

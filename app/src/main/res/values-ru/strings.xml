@@ -22,6 +22,40 @@
     <string name="screen_export_bom_desc">BOM, длины проводов, карта пайки, PDF 1:1, список точек для прозвонки</string>
     <string name="screen_step_assembly">Пошаговая сборка</string>
     <string name="screen_step_assembly_desc">По очереди подсвечивает деталь и точки пайки</string>
+    <string name="assembly_board_description">Плата с подсветкой текущего шага сборки. Сдвиг пальцем, масштаб двумя пальцами.</string>
+    <string name="assembly_progress">Шаг %1$d из %2$d · выполнено %3$d%%</string>
+    <string name="assembly_all_steps">Все шаги</string>
+    <string name="assembly_reset_progress">Сбросить прогресс</string>
+    <string name="assembly_reset_confirm">Отметить все шаги как невыполненные? Детали и разводка на плате не изменятся.</string>
+    <string name="assembly_reset_action">Сбросить</string>
+    <string name="assembly_empty">На плате пока нет деталей. Сначала разместите их в редакторе платы.</string>
+    <string name="assembly_open_editor">Открыть редактор платы</string>
+    <string name="assembly_prev">Назад</string>
+    <string name="assembly_next">Вперёд</string>
+    <string name="assembly_done_next">Готово — далее</string>
+    <string name="assembly_unmark">Снять отметку</string>
+    <string name="assembly_finish">Завершить</string>
+    <string name="assembly_step_component">Установите %1$s</string>
+    <string name="assembly_step_component_value">Установите %1$s (%2$s)</string>
+    <string name="assembly_step_jumper">Установите перемычку %1$s</string>
+    <string name="assembly_step_jumper_unnamed">Установите перемычку</string>
+    <string name="assembly_step_bottom">Пропаяйте цепь %1$s снизу</string>
+    <string name="assembly_step_final">Проверка перед включением</string>
+    <string name="assembly_holes">Отверстия: %1$s</string>
+    <string name="assembly_jumper_ends">От %1$s до %2$s, со стороны деталей</string>
+    <string name="assembly_bottom_pins">Выводы: %1$s</string>
+    <string name="assembly_polarity_anode">Полярная: анод (A) → квадратное кольцо %1$s</string>
+    <string name="assembly_polarity_plus">Полярная: вывод «+» → квадратное кольцо %1$s</string>
+    <string name="assembly_polarity_pin1">Ключ: вывод 1 → квадратное кольцо %1$s</string>
+    <string name="assembly_final_hint">Питание отключено. КЗ: мультиметр НЕ пищит (∞ Ом). Цепь: пищит (≈0 Ом).</string>
+    <string name="assembly_final_empty">Нечего прозванивать — добавьте цепи в редакторе соединений.</string>
+    <string name="assembly_check_short">КЗ %1$s: %2$s — %3$s → ∞ Ом</string>
+    <string name="assembly_check_continuity">Цепь %1$s: %2$s — %3$s → 0 Ом</string>
+    <string name="assembly_finish_title">Сборка завершена</string>
+    <string name="assembly_finish_all">Все проверки отмечены. Можно подавать питание — начните с источника с ограничением тока.</string>
+    <string name="assembly_finish_partial_title">Прозвонка не закончена</string>
+    <string name="assembly_finish_partial">Отмечено %1$d из %2$d пар. Закончите прозвонку перед включением.</string>
+    <string name="assembly_save_failed">Не удалось сохранить прогресс сборки</string>
 
     <!-- Actions -->
     <string name="action_new_project">Новый проект</string>
@@ -84,7 +118,6 @@
     <string name="board_view_top">Вид сверху</string>
     <string name="board_view_bottom">Вид снизу</string>
 
-    <string name="stub_coming_soon">Появится на следующих этапах</string>
 
     <!-- TASK-003: common -->
     <string name="action_add">Добавить</string>
@@ -175,7 +208,7 @@
     <string name="board_rotate">Повернуть 90°</string>
     <string name="board_lock">Закрепить</string>
     <string name="board_unlock">Открепить</string>
-    <string name="board_unplace">Снять с платы</string>
+    <string name="board_unplace">Снять</string>
     <string name="board_arrange">Расставить</string>
     <string name="board_arrange_running">Подбираю расположение деталей…</string>
     <string name="board_arrange_no_parts">Деталей пока нет — добавьте их в библиотеке</string>

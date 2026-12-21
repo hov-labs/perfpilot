@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_all_steps"
+        android:title="@string/assembly_all_steps"
+        app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/action_reset_progress"
+        android:title="@string/assembly_reset_progress"
+        app:showAsAction="never" />
+</menu>
