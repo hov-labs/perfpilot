@@ -18,7 +18,7 @@ import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.model.RouteLayer;
 import com.sic.proto.domain.export.ContinuityCheckBuilder;
-import com.sic.proto.domain.export.PdfScale;
+import com.sic.proto.domain.export.SolderMapGrid;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -103,13 +103,14 @@ public final class AssemblyPlanBuilder {
         return Math.max(0, steps.size() - 1);
     }
 
-    /** Grid label of a board point, e.g. {@code (762, 762)} with step 254 → {@code "D4"}. */
+    /**
+     * Grid label of a board point (ADR-008, same as the solder map PDF): the first interior hole
+     * {@code (step, step)} is {@code "A1"}, e.g. {@code (762, 762)} with step 254 → {@code "C3"}.
+     */
     @NonNull
     public static String holeLabel(int xUnits, int yUnits, int gridStepUnits) {
-        int stepUnits = gridStepUnits > 0 ? gridStepUnits : BoardGeometry.DEFAULT_GRID_STEP_UNITS;
-        int col = Math.max(0, Math.round(xUnits / (float) stepUnits));
-        int row = Math.max(0, Math.round(yUnits / (float) stepUnits));
-        return PdfScale.columnLetter(col) + (row + 1);
+        return SolderMapGrid.holeLabel(SolderMapGrid.indexAt(xUnits, gridStepUnits),
+                SolderMapGrid.indexAt(yUnits, gridStepUnits));
     }
 
     /** Assembly group of a category: lower groups are mounted first (lower parts first). */

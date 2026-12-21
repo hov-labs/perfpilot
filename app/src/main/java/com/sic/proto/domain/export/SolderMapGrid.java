@@ -11,9 +11,10 @@ import com.sic.proto.data.model.BoardGeometry;
  * only: the first column/row is one step in from the edge and no hole is closer to the far edge
  * than {@link #EDGE_CLEARANCE_UNITS} (the same rule as the 2D editor, so no half pad sticks out of
  * the outline). On the bottom view a hole is drawn at {@code x_bottom = boardWidth − x_top}
- * (ADR-005) but keeps the label of its physical hole (ADR-008): column {@code c} is
- * {@link PdfScale#columnLetter(int) columnLetter(c)}, row {@code r} is {@code r + 1}, so the
- * letters run right to left on the bottom view and every label equals the one on Screen 8.
+ * (ADR-005) but keeps the label of its physical hole (ADR-008): the first interior hole
+ * {@code (step, step)} is {@code A1}, column {@code c} is {@link PdfScale#columnLetter(int)
+ * columnLetter(c − 1)} and row {@code r} is {@code r}, so the letters run right to left on the
+ * bottom view and every label equals the one on Screen 8.
  */
 public final class SolderMapGrid {
     /** Copper pad diameter of a perfboard hole (1.8 mm), shared with the board editor. */
@@ -80,19 +81,28 @@ public final class SolderMapGrid {
         return boardWidthUnits - topXUnits;
     }
 
-    /** Column label of the physical hole column {@code c} (ADR-008). */
+    /** Nearest grid index of a coordinate: {@code round(units / step)}. */
+    public static int indexAt(int units, int stepUnits) {
+        int step = stepUnits > 0 ? stepUnits : BoardGeometry.DEFAULT_GRID_STEP_UNITS;
+        return Math.round(units / (float) step);
+    }
+
+    /**
+     * Column label of the physical hole column {@code c} (ADR-008): {@code 1 → "A"},
+     * {@code 26 → "Z"}, {@code 27 → "AA"}. Edge index {@code 0} (no hole there) clamps to "A".
+     */
     @NonNull
     public static String columnLabel(int column) {
-        return PdfScale.columnLetter(column);
+        return PdfScale.columnLetter(Math.max(1, column) - 1);
     }
 
-    /** Row label of the physical hole row {@code r} (ADR-008). */
+    /** Row label of the physical hole row {@code r} (ADR-008): {@code 1 → "1"}; {@code 0} clamps to 1. */
     @NonNull
     public static String rowLabel(int row) {
-        return String.valueOf(row + 1);
+        return String.valueOf(Math.max(1, row));
     }
 
-    /** Full label of the hole at column {@code c}, row {@code r}, e.g. {@code "D4"}. */
+    /** Full label of the hole at column {@code c}, row {@code r}, e.g. {@code (4, 4) → "D4"}. */
     @NonNull
     public static String holeLabel(int column, int row) {
         return columnLabel(column) + rowLabel(row);

@@ -182,7 +182,7 @@ public class AssemblyPlanBuilderTest {
         AssemblyStep r1 = steps.get(0);
         assertEquals("R1", r1.designator);
         assertEquals("1k", r1.valueLabel);
-        assertEquals("D8, H8", r1.holeLabels());
+        assertEquals("C7, G7", r1.holeLabels());
         assertFalse(r1.polarized);
         assertEquals(AssemblyStep.PolarityMark.NONE, r1.polarityMark);
         assertNull(r1.markerHole);
@@ -190,22 +190,25 @@ public class AssemblyPlanBuilderTest {
         AssemblyStep c1 = steps.get(1);
         assertEquals(AssemblyStep.PolarityMark.PLUS, c1.polarityMark);
         assertNotNull(c1.markerHole);
-        assertEquals("K11", c1.markerHole.label);
+        assertEquals("J10", c1.markerHole.label);
 
         AssemblyStep led = steps.get(2);
-        assertEquals("D4, E4", led.holeLabels());
+        assertEquals("C3, D3", led.holeLabels());
         assertEquals(AssemblyStep.PolarityMark.ANODE, led.polarityMark);
-        assertEquals("D4", led.markerHole.label);
+        assertEquals("C3", led.markerHole.label);
     }
 
     @Test
     public void holeLabelsUseColumnLettersAndOneBasedRows() {
+        // ADR-008: the first interior hole (one step in from the corner) is A1.
+        assertEquals("A1", AssemblyPlanBuilder.holeLabel(STEP, STEP, STEP));
+        assertEquals("D4", AssemblyPlanBuilder.holeLabel(4 * STEP, 4 * STEP, STEP));
+        assertEquals("Z1", AssemblyPlanBuilder.holeLabel(26 * STEP, STEP, STEP));
+        assertEquals("AA35", AssemblyPlanBuilder.holeLabel(27 * STEP, 35 * STEP, STEP));
+        // The board corner itself has no hole; it clamps to A1 instead of failing.
         assertEquals("A1", AssemblyPlanBuilder.holeLabel(0, 0, STEP));
-        assertEquals("D4", AssemblyPlanBuilder.holeLabel(3 * STEP, 3 * STEP, STEP));
-        assertEquals("Z1", AssemblyPlanBuilder.holeLabel(25 * STEP, 0, STEP));
-        assertEquals("AA35", AssemblyPlanBuilder.holeLabel(26 * STEP, 34 * STEP, STEP));
         // Etched grid 1.27 mm and rounding to the nearest hole.
-        assertEquals("C2", AssemblyPlanBuilder.holeLabel(2 * 127 + 20, 127 - 20, 127));
+        assertEquals("C2", AssemblyPlanBuilder.holeLabel(3 * 127 + 20, 2 * 127 - 20, 127));
     }
 
     @Test
@@ -234,7 +237,7 @@ public class AssemblyPlanBuilderTest {
         assertEquals(AssemblyStep.Kind.JUMPER, first.kind);
         assertEquals("VCC", first.netName);
         assertEquals(Collections.singletonList(jumper.id), first.segmentIds);
-        assertEquals("C4, G4", first.holeLabels());
+        assertEquals("B3, F3", first.holeLabels());
 
         List<AssemblyStep> bottom = new ArrayList<>();
         for (AssemblyStep s : steps) {

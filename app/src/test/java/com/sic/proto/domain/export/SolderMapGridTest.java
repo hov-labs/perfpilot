@@ -70,9 +70,11 @@ public class SolderMapGridTest {
             }
         }
         assertEquals(27 * 35, seen.size());
-        assertEquals("B", SolderMapGrid.columnLabel(1));
-        assertEquals("AB", SolderMapGrid.columnLabel(27));
-        assertEquals("2", SolderMapGrid.rowLabel(1));
+        // The first interior hole is A1; 27 columns end at AA, 35 rows at 35.
+        assertEquals("A1", SolderMapGrid.holeLabel(1, 1));
+        assertEquals("Z", SolderMapGrid.columnLabel(26));
+        assertEquals("AA", SolderMapGrid.columnLabel(grid.lastColumn));
+        assertEquals("35", SolderMapGrid.rowLabel(grid.lastRow));
         // Etched board step (1.27 mm) uses the same formula.
         SolderMapGrid etched = SolderMapGrid.of(5000, 5000, 127);
         assertEquals(AssemblyPlanBuilder.holeLabel(etched.topX(3), etched.y(7), 127),
@@ -82,9 +84,11 @@ public class SolderMapGridTest {
     @Test
     public void bottomView_lettersRunRightToLeft() {
         SolderMapGrid grid = SolderMapGrid.of(W, H, STEP);
-        // Column A (index 0) is right of column B on the mirrored bottom view.
-        assertTrue(grid.bottomX(0) > grid.bottomX(1));
-        assertEquals("A", SolderMapGrid.columnLabel(0));
+        // Column A (index 1) is right of column B (index 2) on the mirrored bottom view.
+        assertEquals("A", SolderMapGrid.columnLabel(1));
+        assertEquals("B", SolderMapGrid.columnLabel(2));
+        assertTrue(grid.bottomX(1) > grid.bottomX(2));
+        assertEquals(W - STEP, grid.bottomX(1));
         for (int c = 1; c < grid.lastColumn; c++) {
             assertTrue(grid.bottomX(c) > grid.bottomX(c + 1));
             assertTrue(grid.topX(c) < grid.topX(c + 1));
