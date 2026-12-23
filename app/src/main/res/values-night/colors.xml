@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="import_warning_container">#4A3A12</color>
+    <color name="import_on_warning_container">#FFE3A6</color>
+    <color name="import_remark">#F2C46B</color>
+</resources>

@@ -4,6 +4,8 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -30,6 +32,7 @@ import com.sic.proto.domain.DesignatorGenerator;
 import com.sic.proto.ui.Labels;
 import com.sic.proto.ui.NumberInput;
 import com.sic.proto.ui.UiCallback;
+import com.sic.proto.ui.schematic.SchematicImportLauncher;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -58,6 +61,7 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
     private View componentsEmpty;
     private RecyclerView.Adapter<TemplateHolder> templatesAdapter;
     private RecyclerView.Adapter<ComponentHolder> componentsAdapter;
+    private SchematicImportLauncher importLauncher;
     private String query = "";
     @Nullable
     private Set<ComponentCategory> categoryFilter;
@@ -74,6 +78,7 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
 
     @Override
     protected void onScreenCreated(@Nullable Bundle savedInstanceState) {
+        importLauncher = new SchematicImportLauncher(this, projectId, savedInstanceState);
         libraryPane = findViewById(R.id.library_pane);
         projectPane = findViewById(R.id.project_pane);
         templatesEmpty = findViewById(R.id.templates_empty);
@@ -110,6 +115,8 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
                 .setOnClickListener(v -> openScreen(ConnectionsEditorActivity.class));
         findViewById(R.id.components_empty_to_library)
                 .setOnClickListener(v -> selectTab(TAB_LIBRARY));
+        findViewById(R.id.components_empty_import)
+                .setOnClickListener(v -> importLauncher.start());
 
         repository.getAllTemplatesWithPins(UiCallback.of(this, result -> {
             allTemplates.clear();
@@ -119,6 +126,21 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
             applyFilter();
         }, error -> Toast.makeText(this, R.string.error_load_templates,
                 Toast.LENGTH_LONG).show()));
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(@NonNull Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_import, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_import_schematic) {
+            importLauncher.start();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void selectTab(int position) {
@@ -338,6 +360,9 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
         super.onSaveInstanceState(outState);
         if (tabs != null) {
             outState.putInt(STATE_TAB, tabs.getSelectedTabPosition());
+        }
+        if (importLauncher != null) {
+            importLauncher.saveState(outState);
         }
     }
 

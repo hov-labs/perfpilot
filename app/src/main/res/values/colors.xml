@@ -9,4 +9,8 @@
     <color name="green_primary_dark">#8FD6A8</color>
     <color name="green_primary_container_dark">#0F5132</color>
     <color name="green_on_primary_container_dark">#C8EBD3</color>
+    <!-- Calm amber: "check this" on the schematic import screen. -->
+    <color name="import_warning_container">#FFF0CC</color>
+    <color name="import_on_warning_container">#3D2E00</color>
+    <color name="import_remark">#8A5A00</color>
 </resources>

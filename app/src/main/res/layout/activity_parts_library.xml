@@ -167,6 +167,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/parts_tab_library" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/components_empty_import"
+                    style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/action_import_schematic"
+                    app:icon="@drawable/ic_import_photo" />
             </LinearLayout>
         </FrameLayout>
     </FrameLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the folder for schematic photos taken with the camera app (TASK-013). -->
+<paths>
+    <cache-path
+        name="schematic_import"
+        path="schematic_import/" />
+</paths>

@@ -27,14 +27,17 @@ import com.sic.proto.data.model.IntRect;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.ProjectWithDetails;
+import com.sic.proto.data.model.SchematicImport;
 import com.sic.proto.data.model.TemplateWithPins;
 import com.sic.proto.data.seed.DatabaseSeeder;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -268,7 +271,7 @@ public class ProtoRepository {
             int yUnits,
             int rotationDeg) {
         int normalizedRotation = BoardGeometry.normalizeRotationDeg(rotationDeg);
-        return database.runInTransaction(() -> {
+        return callInTransaction(() -> {
             TemplateWithPins templateWithPins = templateDao.getTemplateWithPinsById(templateId);
             if (templateWithPins == null || templateWithPins.template == null) {
                 throw new IllegalArgumentException("Component template not found: " + templateId);
@@ -776,6 +779,99 @@ public class ProtoRepository {
                 throw new DuplicateNameException("Net name already used: " + name);
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Schematic import (TASK-013)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Adds the parts and nets the user confirmed on the import review screen, all or nothing.
+     * Taken designators and net names are replaced by free ones ({@link ImportNameResolver}), so
+     * importing into a project with parts, or the same schematic twice, never fails on names.
+     * Parts are created unplaced; existing parts, nets and routes are not touched.
+     *
+     * @throws IllegalArgumentException if the project or a template is missing, or a part, net or
+     *                                  pin is invalid; nothing is saved then
+     */
+    @NonNull
+    public SchematicImport.Result importSchematicSync(
+            long projectId, @NonNull SchematicImport schematic) {
+        return callInTransaction(() -> {
+            if (projectDao.getProjectById(projectId) == null) {
+                throw new IllegalArgumentException("Project not found: " + projectId);
+            }
+            ensureBuiltInTemplatesSeededSync();
+
+            List<String> wantedParts = new ArrayList<>();
+            for (SchematicImport.Part p : schematic.parts) {
+                wantedParts.add(p.designator);
+            }
+            List<String> takenParts = new ArrayList<>();
+            for (ComponentInstanceEntity c : componentDao.getComponentsByProjectId(projectId)) {
+                takenParts.add(c.designator);
+            }
+            List<String> partNames = ImportNameResolver.designators(wantedParts, takenParts);
+            List<Map<Integer, Long>> pinIds = new ArrayList<>();
+            int renamed = 0;
+            for (int i = 0; i < schematic.parts.size(); i++) {
+                SchematicImport.Part p = schematic.parts.get(i);
+                renamed += partNames.get(i).equals(p.designator.trim()) ? 0 : 1;
+                pinIds.add(importPart(projectId, p, partNames.get(i)));
+            }
+
+            List<String> wantedNets = new ArrayList<>();
+            for (SchematicImport.Net n : schematic.nets) {
+                wantedNets.add(n.name);
+            }
+            List<String> takenNets = new ArrayList<>();
+            for (NetEntity n : netDao.getNetsByProjectId(projectId)) {
+                takenNets.add(n.name);
+            }
+            List<String> netNames = ImportNameResolver.netNames(wantedNets, takenNets);
+            for (int i = 0; i < schematic.nets.size(); i++) {
+                SchematicImport.Net n = schematic.nets.get(i);
+                renamed += netNames.get(i).equals(n.name.trim()) ? 0 : 1;
+                long netId = createNetSync(projectId, netNames.get(i), n.type, 0);
+                for (SchematicImport.Pin pin : n.pins) {
+                    Long pinId = pin.partIndex >= 0 && pin.partIndex < pinIds.size()
+                            ? pinIds.get(pin.partIndex).get(pin.pinNumber) : null;
+                    if (pinId == null) {
+                        throw new IllegalArgumentException("No pin " + pin.pinNumber
+                                + " on part #" + pin.partIndex + " for net " + n.name);
+                    }
+                    componentDao.assignPinToNet(pinId, netId);
+                }
+            }
+            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            return new SchematicImport.Result(
+                    schematic.parts.size(), schematic.nets.size(), renamed);
+        });
+    }
+
+    public void importSchematic(long projectId, @NonNull SchematicImport schematic,
+            @Nullable DataCallback<SchematicImport.Result> callback) {
+        runAsync(() -> importSchematicSync(projectId, schematic), callback);
+    }
+
+    /** Creates one imported part and returns its pin ids by pin number. */
+    @NonNull
+    private Map<Integer, Long> importPart(
+            long projectId, @NonNull SchematicImport.Part part, @NonNull String designator) {
+        ComponentTemplateEntity template = templateDao.getTemplateByCode(part.templateCode);
+        if (template == null) {
+            throw new IllegalArgumentException("Template not found: " + part.templateCode);
+        }
+        long componentId = addComponentToProjectSync(projectId, template.id, designator,
+                part.valueLabel,
+                part.ratedVoltageV != null ? part.ratedVoltageV : template.defaultVoltageMaxV,
+                part.ratedPowerW != null ? part.ratedPowerW : template.defaultPowerMaxW,
+                part.expectedCurrentMa != null ? part.expectedCurrentMa : 0);
+        Map<Integer, Long> ids = new HashMap<>();
+        for (PinInstanceEntity pin : componentDao.getPinsByComponentId(componentId)) {
+            ids.put(pin.pinNumber, pin.id);
+        }
+        return ids;
     }
 
     // -------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- ADR-010: optional Gemini layout advisor over HTTPS (works offline without it). -->
+    <!-- ADR-010: optional Gemini layout advisor (works offline without it) and schematic import. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -58,6 +58,22 @@
         <activity
             android:name=".ui.project.StepAssemblyActivity"
             android:exported="false" />
+
+        <!-- TASK-013: manual check of a schematic recognized from a photo / PDF -->
+        <activity
+            android:name=".ui.schematic.SchematicImportReviewActivity"
+            android:exported="false" />
+
+        <!-- Lets the camera app write one photo into our private cache -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Persists the per-app language chosen via AppCompatDelegate on API < 33. -->
         <service

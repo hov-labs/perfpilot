@@ -13,6 +13,7 @@ import androidx.annotation.StringRes;
 import com.sic.proto.R;
 import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.ui.BoardFormat;
+import com.sic.proto.ui.schematic.SchematicImportLauncher;
 
 /**
  * Project workspace: summary of the opened project and navigation to its six working screens.
@@ -47,6 +48,7 @@ public class ProjectWorkspaceActivity extends ProjectScreenActivity {
     };
 
     private TextView summary;
+    private SchematicImportLauncher importLauncher;
 
     @Override
     protected int getLayoutRes() {
@@ -61,6 +63,8 @@ public class ProjectWorkspaceActivity extends ProjectScreenActivity {
     @Override
     protected void onScreenCreated(@Nullable Bundle savedInstanceState) {
         summary = findViewById(R.id.project_summary);
+        importLauncher = new SchematicImportLauncher(this, projectId, savedInstanceState);
+        findViewById(R.id.workspace_import).setOnClickListener(v -> importLauncher.start());
         ViewGroup container = findViewById(R.id.steps_container);
         LayoutInflater inflater = LayoutInflater.from(this);
         for (int i = 0; i < STEPS.length; i++) {
@@ -79,5 +83,13 @@ public class ProjectWorkspaceActivity extends ProjectScreenActivity {
         summary.setText(getString(R.string.project_item_details,
                 getString(BoardFormat.boardTypeLabel(project.boardType)),
                 BoardFormat.sizeMm(this, project.boardWidthUnits, project.boardHeightUnits)));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (importLauncher != null) {
+            importLauncher.saveState(outState);
+        }
     }
 }
