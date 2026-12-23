@@ -160,7 +160,21 @@ public class SchematicImportParserTest {
                 {"DD3", "??", BuiltInTemplates.CODE_IC_DIP_16},
                 {"J1", "HEADER_1X03", BuiltInTemplates.CODE_CONN_PLS_3},
                 {"X1", "TERMINAL_BLOCK", BuiltInTemplates.CODE_CONN_TERMINAL_2P_508},
-                {"RV1", "POTENTIOMETER", BuiltInTemplates.CODE_CONN_PLS_3},
+                {"RV1", "POTENTIOMETER", BuiltInTemplates.CODE_POT_TRIMPOT_RM065},
+                {"RV2", "??", BuiltInTemplates.CODE_POT_TRIMPOT_RM065},
+                {"R7", "TRIMMER_3PIN", BuiltInTemplates.CODE_POT_TRIMPOT_RM065},
+                {"R8", "PHOTORESISTOR", BuiltInTemplates.CODE_LDR_5MM_100MIL},
+                {"LDR1", "", BuiltInTemplates.CODE_LDR_5MM_100MIL},
+                {"D3", "ZENER_DIODE", BuiltInTemplates.CODE_DIODE_ZENER_DO41},
+                {"D4", "BZX55C5V1", BuiltInTemplates.CODE_DIODE_ZENER_DO41},
+                {"ZD1", "", BuiltInTemplates.CODE_DIODE_ZENER_DO41},
+                {"D5", "IR_LED", BuiltInTemplates.CODE_LED_IR_TX_5MM},
+                {"D6", "LED_INFRARED", BuiltInTemplates.CODE_LED_IR_TX_5MM},
+                {"D7", "PHOTODIODE", BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM},
+                {"D8", "IR_RX", BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM},
+                {"D9", "SCHOTTKY_DIODE", BuiltInTemplates.CODE_DIODE_DO41_400MIL},
+                {"D10", "FIRE_LED", BuiltInTemplates.CODE_LED_5MM_100MIL},
+                {"Q3", "PHOTOTRANSISTOR", BuiltInTemplates.CODE_TRANSISTOR_TO92},
         };
         StringBuilder components = new StringBuilder();
         for (String[] c : cases) {
@@ -178,6 +192,25 @@ public class SchematicImportParserTest {
         assertEquals("R1 (RESISTOR_0805 → RES_AXIAL_400MIL)", replaced.get(0));
         assertEquals("pins fit the chosen packages",
                 Arrays.asList("DD3:15", "RV1:3"), pins(s, 0));
+    }
+
+    @Test
+    public void readsEveryBuiltInTemplateAndTheWiperByName() throws Exception {
+        List<BuiltInTemplates.TemplateSpec> all = BuiltInTemplates.createAll();
+        StringBuilder components = new StringBuilder();
+        for (int i = 0; i < all.size(); i++) {
+            components.append(i > 0 ? "," : "").append(part("X" + (i + 1), all.get(i).template.code));
+        }
+        ImportedSchematic s = parse(components + "," + part("RV1", "POT_TRIMPOT_RM065")
+                + "," + part("ZD1", "DIODE_ZENER_DO41"), net("W", "RV1:wiper", "ZD1:K"));
+        assertEquals(all.size() + 2, s.parts.size());
+        for (int i = 0; i < all.size(); i++) {
+            assertEquals(all.get(i).template.code, s.parts.get(i).templateCode);
+            assertFalse(s.parts.get(i).templateGuessed);
+        }
+        assertEquals(Arrays.asList("RV1:2", "ZD1:2"), pins(s, 0));
+        assertTrue(GeminiSchematicImporter.systemPrompt().contains(
+                "- POT_TRIMPOT_RM065: Trimmer Potentiometer (RM065, 3-pin), 1, 2=Wiper, 3\n"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.sic.proto.data.model.ComponentCategory;
+import com.sic.proto.data.seed.BuiltInTemplates;
 
 import org.junit.Test;
 
@@ -27,6 +28,28 @@ public class DesignatorGeneratorTest {
         assertEquals("J1", DesignatorGenerator.next(ComponentCategory.CONNECTOR, none));
         assertEquals("X1", DesignatorGenerator.next(ComponentCategory.OTHER, none));
         assertEquals("X1", DesignatorGenerator.next(null, none));
+    }
+
+    @Test
+    public void libraryPartsWithTheirOwnPrefixes() {
+        List<String> used = Arrays.asList("R4", "RV1", "LDR2", "D3", "ZD1", "LED5");
+        assertEquals("RV2", nextFor(BuiltInTemplates.CODE_POT_TRIMPOT_RM065, used));
+        assertEquals("LDR3", nextFor(BuiltInTemplates.CODE_LDR_5MM_100MIL, used));
+        assertEquals("ZD2", nextFor(BuiltInTemplates.CODE_DIODE_ZENER_DO41, used));
+        assertEquals("LED6", nextFor(BuiltInTemplates.CODE_LED_IR_TX_5MM, used));
+        assertEquals("D4", nextFor(BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM, used));
+        // Old parts keep their numbering: RV1 and ZD1 do not count as R or D.
+        assertEquals("R5", nextFor(BuiltInTemplates.CODE_RES_AXIAL_400MIL, used));
+        assertEquals("D4", nextFor(BuiltInTemplates.CODE_DIODE_DO41_400MIL, used));
+    }
+
+    private static String nextFor(String code, List<String> used) {
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            if (spec.template.code.equals(code)) {
+                return DesignatorGenerator.nextForPart(spec.template, used);
+            }
+        }
+        throw new AssertionError("no built-in " + code);
     }
 
     @Test

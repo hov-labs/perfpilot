@@ -13,6 +13,7 @@ import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
+import com.sic.proto.domain.PartTraits;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -81,6 +82,9 @@ public final class PolarityAndVoltageChecker {
         ComponentInstanceEntity comp = cwp.component;
 
         if (category == ComponentCategory.LED || category == ComponentCategory.DIODE) {
+            if (PartTraits.worksInReverseBias(tmpl)) {
+                return; // Cathode to plus is how a Zener diode or a photodiode is meant to work.
+            }
             NetEntity anodeNet = null;
             NetEntity cathodeNet = null;
             String anodeName = "A";

@@ -12,12 +12,14 @@ import com.sic.proto.data.model.BoardGeometry;
 import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.ComponentWithPins;
 import com.sic.proto.data.model.NetWithPins;
+import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.model.TemplateWithPins;
 
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -29,6 +31,12 @@ import java.util.Set;
  * idempotent {@link DatabaseSeeder} behavior, and null-safe relation getters.
  */
 public class BuiltInTemplatesAndSeederTest {
+
+    /** Parts added in TASK-014. */
+    private static final Set<String> NEW_CODES = new HashSet<>(Arrays.asList(
+            BuiltInTemplates.CODE_POT_TRIMPOT_RM065, BuiltInTemplates.CODE_LDR_5MM_100MIL,
+            BuiltInTemplates.CODE_DIODE_ZENER_DO41, BuiltInTemplates.CODE_LED_IR_TX_5MM,
+            BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM));
 
     @Test
     public void builtInTemplates_haveUniqueCodesAndGridAlignedPins() {
@@ -81,6 +89,81 @@ public class BuiltInTemplatesAndSeederTest {
         assertTrue(seenCodes.contains(BuiltInTemplates.CODE_CONN_PLS_4));
         assertTrue(seenCodes.contains(BuiltInTemplates.CODE_CONN_TERMINAL_2P_254));
         assertTrue(seenCodes.contains(BuiltInTemplates.CODE_CONN_TERMINAL_2P_508));
+        assertTrue(seenCodes.containsAll(NEW_CODES));
+        assertEquals(21, specs.size());
+    }
+
+    @Test
+    public void labCircuitParts_matchTheirSpecification() {
+        // code, category, polarized, width, height, body height, max V, max W
+        Object[][] expected = {
+                {"POT_TRIMPOT_RM065", ComponentCategory.RESISTOR, false, 762, 762, 650, 50.0, 0.1},
+                {"LDR_5MM_100MIL", ComponentCategory.RESISTOR, false, 508, 508, 450, 150.0, 0.1},
+                {"DIODE_ZENER_DO41", ComponentCategory.DIODE, true, 1016, 254, 280, 50.0, 1.0},
+                {"LED_IR_TX_5MM", ComponentCategory.DIODE, true, 508, 508, 860, 5.0, 0.1},
+                {"PHOTODIODE_IR_RX_5MM", ComponentCategory.DIODE, true, 508, 508, 860, 30.0, 0.1},
+        };
+        // number, name, dx, dy, role
+        Object[][][] pins = {
+                {{1, "1", 0, 0, PinRole.PASSIVE}, {2, "Wiper", 254, 508, PinRole.SIGNAL},
+                        {3, "3", 508, 0, PinRole.PASSIVE}},
+                {{1, "1", 0, 0, PinRole.PASSIVE}, {2, "2", 254, 0, PinRole.PASSIVE}},
+                {{1, "A", 0, 0, PinRole.ANODE}, {2, "K", 1016, 0, PinRole.CATHODE}},
+                {{1, "A", 0, 0, PinRole.ANODE}, {2, "K", 254, 0, PinRole.CATHODE}},
+                {{1, "A", 0, 0, PinRole.ANODE}, {2, "K", 254, 0, PinRole.CATHODE}},
+        };
+        Map<String, BuiltInTemplates.TemplateSpec> byCode = new HashMap<>();
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            byCode.put(spec.template.code, spec);
+        }
+        for (int i = 0; i < expected.length; i++) {
+            BuiltInTemplates.TemplateSpec spec = byCode.get((String) expected[i][0]);
+            assertNotNull((String) expected[i][0], spec);
+            ComponentTemplateEntity t = spec.template;
+            assertEquals(Arrays.asList(expected[i]), Arrays.<Object>asList(t.code, t.category,
+                    t.isPolarized, t.widthUnits, t.heightUnits, t.bodyHeightUnits,
+                    t.defaultVoltageMaxV, t.defaultPowerMaxW));
+            assertEquals(t.code, pins[i].length, spec.pins.size());
+            for (int k = 0; k < pins[i].length; k++) {
+                TemplatePinEntity p = spec.pins.get(k);
+                assertEquals(t.code, Arrays.asList(pins[i][k]), Arrays.<Object>asList(
+                        p.pinNumber, p.pinName, p.dxUnits, p.dyUnits, p.role));
+            }
+        }
+    }
+
+    @Test
+    public void databaseSeeder_addsOnlyTheFiveNewPartsToAnOldDatabase() {
+        // A phone that already has the first 16 templates (and projects that point to their ids).
+        InMemoryTemplateDao dao = new InMemoryTemplateDao();
+        Map<String, Long> oldIds = new HashMap<>();
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            if (NEW_CODES.contains(spec.template.code)) {
+                continue;
+            }
+            long id = dao.insertTemplate(spec.template);
+            oldIds.put(spec.template.code, id);
+            for (TemplatePinEntity p : spec.pins) {
+                dao.insertPin(new TemplatePinEntity(
+                        id, p.pinNumber, p.pinName, p.dxUnits, p.dyUnits, p.role));
+            }
+        }
+        assertEquals(16, dao.countTemplates());
+        int oldPins = dao.totalPinCount();
+
+        assertEquals(5, DatabaseSeeder.seedBuiltInTemplates(dao));
+
+        assertEquals(21, dao.countTemplates());
+        assertEquals("3 + 2 + 2 + 2 + 2 new pins", oldPins + 11, dao.totalPinCount());
+        for (Map.Entry<String, Long> e : oldIds.entrySet()) {
+            assertEquals("old ids stay", (long) e.getValue(),
+                    dao.getTemplateByCode(e.getKey()).id);
+        }
+        for (String code : NEW_CODES) {
+            assertNotNull(code, dao.getTemplateByCode(code));
+        }
+        assertEquals(0, DatabaseSeeder.seedBuiltInTemplates(dao));
+        assertEquals(21, dao.countTemplates());
     }
 
     @Test

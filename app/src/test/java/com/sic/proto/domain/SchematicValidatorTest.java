@@ -7,17 +7,22 @@ import com.sic.proto.data.entity.ComponentInstanceEntity;
 import com.sic.proto.data.entity.ComponentTemplateEntity;
 import com.sic.proto.data.entity.NetEntity;
 import com.sic.proto.data.entity.PinInstanceEntity;
+import com.sic.proto.data.model.BoardType;
 import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.ComponentWithPins;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
+import com.sic.proto.data.seed.BuiltInTemplates;
+import com.sic.proto.domain.ai.TestCircuits;
 
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 public class SchematicValidatorTest {
@@ -183,6 +188,56 @@ public class SchematicValidatorTest {
 
         assertTrue(issues(ValidationIssue.Code.LED_NO_RESISTOR).isEmpty());
         assertTrue(SchematicValidator.validate(project).isEmpty());
+    }
+
+    @Test
+    public void reverseBiasedZenerAndPhotodiodeAreFine() {
+        // Zener as a 5.1 V reference behind R1; the photodiode's cathode sits right on the plus.
+        ProjectWithDetails p = new TestCircuits.Builder("Zener", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                .part("J1", "9V", BuiltInTemplates.CODE_CONN_PLS_2)
+                .part("R1", "470", BuiltInTemplates.CODE_RES_AXIAL_400MIL)
+                .part("ZD1", "5V1", BuiltInTemplates.CODE_DIODE_ZENER_DO41)
+                .part("ZD2", "12V", BuiltInTemplates.CODE_DIODE_ZENER_DO41)
+                .part("D1", "", BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM)
+                .net("VCC", NetType.POWER, 50, "J1:1", "R1:1", "ZD2:2", "D1:2")
+                .net("REF", NetType.SIGNAL, 5, "R1:2", "ZD1:2")
+                .net("GND", NetType.GND, 50, "J1:2", "ZD1:1", "ZD2:1", "D1:1")
+                .build();
+        assertEquals(Collections.emptyList(), SchematicValidator.validate(p));
+    }
+
+    @Test
+    public void irLedNeedsAResistorLikeAnyLed() {
+        ProjectWithDetails p = new TestCircuits.Builder("IR", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                .part("J1", "5V", BuiltInTemplates.CODE_CONN_PLS_2)
+                .part("R1", "100", BuiltInTemplates.CODE_RES_AXIAL_400MIL)
+                .part("LED1", "", BuiltInTemplates.CODE_LED_IR_TX_5MM)
+                .part("LED2", "", BuiltInTemplates.CODE_LED_IR_TX_5MM)
+                .net("VCC", NetType.POWER, 50, "J1:1", "R1:1", "LED2:1")
+                .net("A", NetType.SIGNAL, 20, "R1:2", "LED1:1")
+                .net("GND", NetType.GND, 50, "J1:2", "LED1:2", "LED2:2")
+                .build();
+        List<ValidationIssue> found = SchematicValidator.validate(p);
+        assertEquals(1, found.size());
+        assertEquals(ValidationIssue.Code.LED_NO_RESISTOR, found.get(0).code);
+        assertEquals("LED2", found.get(0).params.get(0));
+    }
+
+    @Test
+    public void trimmerAndPhotoresistorAreCheckedLikeResistors() {
+        ProjectWithDetails p = new TestCircuits.Builder("LDR", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                .part("J1", "5V", BuiltInTemplates.CODE_CONN_PLS_2)
+                .part("RV1", "10k", BuiltInTemplates.CODE_POT_TRIMPOT_RM065)
+                .part("RV2", "10k", BuiltInTemplates.CODE_POT_TRIMPOT_RM065)
+                .part("LDR1", "GL5539", BuiltInTemplates.CODE_LDR_5MM_100MIL)
+                .net("VCC", NetType.POWER, 50, "J1:1", "RV1:1", "RV2:1", "LDR1:1")
+                .net("SENSE", NetType.SENSITIVE, 1, "RV1:2", "LDR1:2")
+                .net("GND", NetType.GND, 50, "J1:2", "RV1:3", "RV2:3")
+                .build();
+        List<ValidationIssue> found = SchematicValidator.validate(p);
+        assertEquals("only RV2's wiper hangs in the air", 1, found.size());
+        assertEquals(ValidationIssue.Code.UNCONNECTED_PIN, found.get(0).code);
+        assertEquals(Arrays.asList("RV2", "2 (Wiper)"), found.get(0).params);
     }
 
     @Test

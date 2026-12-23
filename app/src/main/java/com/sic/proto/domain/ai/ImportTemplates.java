@@ -60,7 +60,14 @@ public final class ImportTemplates {
             Pattern.compile("REG|TO[_\\- ]?220|\\b(LM|L)?78\\d\\d|LM317");
     private static final Pattern TRANSISTOR =
             Pattern.compile("TRANS|TO[_\\- ]?92|MOSFET|BJT|NPN|PNP");
-    private static final Pattern DIODE = Pattern.compile("DIODE|ZENER|SCHOTTKY|DO[_\\- ]?41|1N\\d");
+    private static final Pattern DIODE = Pattern.compile("DIODE|SCHOTTKY|DO[_\\- ]?41|1N\\d");
+    private static final Pattern ZENER = Pattern.compile("ZENER|BZ[XVY]|1N47\\d\\d");
+    private static final Pattern PHOTODIODE =
+            Pattern.compile("PHOTO[_\\- ]?DIODE|(^|[_\\- ])IR[_\\- ]?RX([_\\- ]|$)");
+    private static final Pattern IR_LED =
+            Pattern.compile("(^|[_\\- ])IR([_\\- ]?(TX|LED|EMITTER)|[_\\- ]|$)|INFRARED|IRLED");
+    private static final Pattern LDR = Pattern.compile("LDR|PHOTO[_\\- ]?RES|GL55\\d\\d");
+    private static final Pattern TRIMMER = Pattern.compile("POT|TRIM|RM[_\\- ]?065|RHEOSTAT");
     private static final Pattern IC = Pattern.compile("DIP|SOIC|SOP|(^|[_\\- ])IC([_\\- ]|$)");
     private static final Pattern CONNECTOR = Pattern.compile("CONN|HEADER|PLS|TERMINAL|JACK");
     private static final Pattern ELECTROLYTIC = Pattern.compile("ELEC|ELKO|POLAR|TANT");
@@ -110,6 +117,22 @@ public final class ImportTemplates {
         if (code.isEmpty()) {
             return null;
         }
+        if (PHOTODIODE.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM);
+        }
+        if (IR_LED.matcher(code).find() && (code.contains("LED") || code.contains("TX")
+                || code.contains("EMITTER") || code.contains("DIODE"))) {
+            return get(BuiltInTemplates.CODE_LED_IR_TX_5MM);
+        }
+        if (LDR.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_LDR_5MM_100MIL);
+        }
+        if (TRIMMER.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_POT_TRIMPOT_RM065);
+        }
+        if (ZENER.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_DIODE_ZENER_DO41);
+        }
         if (code.contains("LED")) {
             return get(BuiltInTemplates.CODE_LED_5MM_100MIL);
         }
@@ -157,8 +180,18 @@ public final class ImportTemplates {
                 return get(BuiltInTemplates.CODE_LED_5MM_100MIL);
             case "D":
             case "VD":
-            case "ZD":
                 return get(BuiltInTemplates.CODE_DIODE_DO41_400MIL);
+            case "ZD":
+                return get(BuiltInTemplates.CODE_DIODE_ZENER_DO41);
+            case "PD":
+                return get(BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM);
+            case "LDR":
+                return get(BuiltInTemplates.CODE_LDR_5MM_100MIL);
+            case "RV":
+            case "RP":
+            case "VR":
+            case "POT":
+                return get(BuiltInTemplates.CODE_POT_TRIMPOT_RM065);
             case "Q":
             case "VT":
                 return get(BuiltInTemplates.CODE_TRANSISTOR_TO92);

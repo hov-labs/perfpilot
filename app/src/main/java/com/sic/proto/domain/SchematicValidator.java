@@ -5,7 +5,6 @@ import androidx.annotation.Nullable;
 
 import com.sic.proto.data.entity.NetEntity;
 import com.sic.proto.data.entity.PinInstanceEntity;
-import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.ComponentWithPins;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.NetWithPins;
@@ -83,8 +82,7 @@ public final class SchematicValidator {
         }
 
         for (ComponentWithPins cwp : details.getComponents()) {
-            if (cwp.component == null || cwp.template == null
-                    || cwp.template.category != ComponentCategory.LED) {
+            if (cwp.component == null || !PartTraits.needsSeriesResistor(cwp.template)) {
                 continue;
             }
             NetEntity powerNet = null;

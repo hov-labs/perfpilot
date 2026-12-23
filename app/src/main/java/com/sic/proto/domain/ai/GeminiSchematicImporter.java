@@ -127,11 +127,18 @@ public final class GeminiSchematicImporter {
                 + "Available part templates (templateCode: name, pins as number=name):\n");
         for (ImportTemplates.Info t : ImportTemplates.all()) {
             sb.append("- ").append(t.code).append(": ").append(t.name).append(", ");
-            if (t.pinHint(1).isEmpty()) {
+            boolean named = false;
+            for (int i = 1; i <= t.pinCount(); i++) {
+                named |= !t.pinHint(i).isEmpty();
+            }
+            if (!named) {
                 sb.append("pins 1..").append(t.pinCount());
             } else {
                 for (int i = 1; i <= t.pinCount(); i++) {
-                    sb.append(i == 1 ? "" : ", ").append(i).append('=').append(t.pinHint(i));
+                    sb.append(i == 1 ? "" : ", ").append(i);
+                    if (!t.pinHint(i).isEmpty()) {
+                        sb.append('=').append(t.pinHint(i));
+                    }
                 }
             }
             sb.append('\n');
@@ -149,7 +156,9 @@ public final class GeminiSchematicImporter {
                 + "numbers only if the schematic states them, otherwise null.\n"
                 + "4. Pins are written as \"DESIGNATOR:NUMBER\", for example \"R1:1\". Use the "
                 + "package pin numbers of ICs. If an IC symbol shows only pin names, use the "
-                + "datasheet pinout. Diodes and LEDs: 1 = anode, 2 = cathode. Electrolytic "
+                + "datasheet pinout. Diodes and LEDs: 1 = anode, 2 = cathode, also for Zener "
+                + "diodes and photodiodes, whose cathode normally goes to plus. Potentiometers: "
+                + "2 = wiper (the arrow), 1 and 3 = ends of the track. Electrolytic "
                 + "capacitors: 1 = plus, 2 = minus. Transistors and regulators: the datasheet "
                 + "pin order of that part (name the assumed pinout in notes).\n"
                 + "5. A net is a set of pins joined by wires, junction dots, the same net label or "

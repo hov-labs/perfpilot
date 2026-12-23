@@ -17,6 +17,7 @@ import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.model.RouteLayer;
+import com.sic.proto.domain.PartTraits;
 import com.sic.proto.domain.export.ContinuityCheckBuilder;
 import com.sic.proto.domain.export.SolderMapGrid;
 
@@ -34,7 +35,8 @@ import java.util.Map;
  *   <li>Phase 1 — {@code JUMPER} wires on the component side, one step per segment.</li>
  *   <li>Phase 2 — components from low to high: resistors / diodes → ICs → capacitors →
  *       transistors / LEDs → connectors / other; inside a group by body height, then by
- *       designator (natural order: R2 before R10).</li>
+ *       designator (natural order: R2 before R10). A trimmer goes with the capacitors and an
+ *       upright 5 mm diode with the LEDs, by height.</li>
  *   <li>Phase 3 — perfboards only: bottom wires grouped by net, GND first, then POWER, then the
  *       rest. Skipped on an etched board: its copper tracks are already there.</li>
  *   <li>Phase 4 — multimeter check before power-on ({@link ContinuityCheckBuilder}).</li>
@@ -133,6 +135,17 @@ public final class AssemblyPlanBuilder {
         }
     }
 
+    /** Assembly group of a part: tall relatives of flat parts wait until the ICs are in. */
+    private static int partGroup(@NonNull ComponentWithPins cwp) {
+        if (PartTraits.isTrimmer(cwp.template)) {
+            return categoryGroup(ComponentCategory.CAPACITOR);
+        }
+        if (PartTraits.isUprightDiode(cwp.template)) {
+            return categoryGroup(ComponentCategory.LED);
+        }
+        return categoryGroup(category(cwp));
+    }
+
     /** Order of bottom-net steps: GND, POWER, HIGH_CURRENT, then everything else. */
     static int netRank(NetType type) {
         if (type == NetType.GND) {
@@ -218,7 +231,7 @@ public final class AssemblyPlanBuilder {
             @NonNull List<AssemblyStep> out) {
         List<ComponentWithPins> sorted = new ArrayList<>(placed);
         Collections.sort(sorted, Comparator
-                .comparingInt((ComponentWithPins c) -> categoryGroup(category(c)))
+                .comparingInt((ComponentWithPins c) -> partGroup(c))
                 .thenComparingInt(c -> c.component.bodyHeightUnits)
                 .thenComparing((x, y) -> compareNatural(designator(x), designator(y)))
                 .thenComparingLong(c -> c.component.id));

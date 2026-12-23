@@ -20,6 +20,8 @@ import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.PinRole;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.model.RouteLayer;
+import com.sic.proto.data.seed.BuiltInTemplates;
+import com.sic.proto.domain.ai.TestCircuits;
 import com.sic.proto.domain.export.ContinuityCheckBuilder;
 
 import org.junit.Test;
@@ -124,6 +126,31 @@ public class AssemblyPlanBuilderTest {
     }
 
     // ------------------------------------------------------------------ tests
+
+    @Test
+    public void tallTrimmerAndIrDiodesWaitForTheirHeight() {
+        ProjectWithDetails d = new TestCircuits.Builder("IR", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                .part("D2", "", BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM)
+                .part("LED1", "", BuiltInTemplates.CODE_LED_IR_TX_5MM)
+                .part("RV1", "10k", BuiltInTemplates.CODE_POT_TRIMPOT_RM065)
+                .part("U1", "LM358", BuiltInTemplates.CODE_IC_DIP_8)
+                .part("LDR1", "", BuiltInTemplates.CODE_LDR_5MM_100MIL)
+                .part("ZD1", "5V1", BuiltInTemplates.CODE_DIODE_ZENER_DO41)
+                .part("R1", "1k", BuiltInTemplates.CODE_RES_AXIAL_400MIL)
+                .build();
+        for (ComponentWithPins c : d.components) {
+            c.component.isPlaced = true;
+        }
+        List<AssemblyStep> steps = AssemblyPlanBuilder.build(d);
+        assertEquals(Arrays.asList("R1", "ZD1", "LDR1", "U1", "RV1", "D2", "LED1"),
+                designators(steps));
+        for (AssemblyStep s : steps) {
+            if ("ZD1".equals(s.designator) || "D2".equals(s.designator)) {
+                assertTrue(s.polarized);
+                assertEquals(AssemblyStep.PolarityMark.ANODE, s.polarityMark);
+            }
+        }
+    }
 
     @Test
     public void emptyPlanWithoutPlacedParts() {

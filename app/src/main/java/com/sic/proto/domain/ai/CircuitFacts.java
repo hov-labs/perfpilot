@@ -11,6 +11,7 @@ import com.sic.proto.data.model.ComponentWithPins;
 import com.sic.proto.data.model.NetType;
 import com.sic.proto.data.model.NetWithPins;
 import com.sic.proto.data.model.ProjectWithDetails;
+import com.sic.proto.data.seed.BuiltInTemplates;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -140,11 +141,17 @@ final class CircuitFacts {
         return out;
     }
 
-    /** LEDs: LED category, an LED code or an {@code LED*} designator. */
+    /**
+     * Indicator LEDs: LED category, an LED code or an {@code LED*} designator. An infrared LED is
+     * part of a sensor, not of an indicator bar, so it is left out.
+     */
     @NonNull
     List<Part> leds() {
         List<Part> out = new ArrayList<>();
         for (Part p : parts) {
+            if (BuiltInTemplates.CODE_LED_IR_TX_5MM.equalsIgnoreCase(p.code)) {
+                continue;
+            }
             if (p.category == ComponentCategory.LED
                     || p.code.toUpperCase(Locale.ROOT).contains("LED")
                     || p.designator.toUpperCase(Locale.ROOT).startsWith("LED")) {

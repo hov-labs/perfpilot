@@ -37,6 +37,11 @@ public final class BuiltInTemplates {
     public static final String CODE_CONN_PLS_4 = "CONN_PLS_4";
     public static final String CODE_CONN_TERMINAL_2P_254 = "CONN_TERMINAL_2P_254";
     public static final String CODE_CONN_TERMINAL_2P_508 = "CONN_TERMINAL_2P_508";
+    public static final String CODE_POT_TRIMPOT_RM065 = "POT_TRIMPOT_RM065";
+    public static final String CODE_LDR_5MM_100MIL = "LDR_5MM_100MIL";
+    public static final String CODE_DIODE_ZENER_DO41 = "DIODE_ZENER_DO41";
+    public static final String CODE_LED_IR_TX_5MM = "LED_IR_TX_5MM";
+    public static final String CODE_PHOTODIODE_IR_RX_5MM = "PHOTODIODE_IR_RX_5MM";
 
     private static final int STEP = BoardGeometry.DEFAULT_GRID_STEP_UNITS; // 254 (2.54 mm)
 
@@ -184,6 +189,64 @@ public final class BuiltInTemplates {
                         false, false, 300.0, 0.0),
                 "1", 0, 0, PinRole.SIGNAL,
                 "2", 2 * STEP, 0, PinRole.SIGNAL));
+
+        // 17. Trimmer potentiometer RM065: a triangle of pins, the wiper (2) opposite 1 and 3
+        List<TemplatePinEntity> trimmerPins = new ArrayList<>(3);
+        trimmerPins.add(new TemplatePinEntity(0L, 1, "1", 0, 0, PinRole.PASSIVE));
+        trimmerPins.add(new TemplatePinEntity(0L, 2, "Wiper", STEP, 2 * STEP, PinRole.SIGNAL));
+        trimmerPins.add(new TemplatePinEntity(0L, 3, "3", 2 * STEP, 0, PinRole.PASSIVE));
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_POT_TRIMPOT_RM065,
+                        "Trimmer Potentiometer (RM065, 3-pin)",
+                        ComponentCategory.RESISTOR,
+                        3 * STEP, 3 * STEP, 650,
+                        false, false, 50.0, 0.1),
+                trimmerPins));
+
+        // 18. Photoresistor (LDR) 5mm, 100 mil pitch, non-polarized
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_LDR_5MM_100MIL,
+                        "Photoresistor LDR 5mm (GL5539)",
+                        ComponentCategory.RESISTOR,
+                        2 * STEP, 2 * STEP, 450,
+                        false, false, 150.0, 0.1),
+                "1", 0, 0, PinRole.PASSIVE,
+                "2", STEP, 0, PinRole.PASSIVE));
+
+        // 19. Zener diode DO-41, 400 mil pitch, polarized; normally reverse-biased (K to plus)
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_DIODE_ZENER_DO41,
+                        "Zener Diode 1W (DO-41)",
+                        ComponentCategory.DIODE,
+                        4 * STEP, STEP, 280,
+                        true, false, 50.0, 1.0),
+                "A", 0, 0, PinRole.ANODE,
+                "K", 4 * STEP, 0, PinRole.CATHODE));
+
+        // 20. Infrared LED (transmitter) 5mm, 100 mil pitch, polarized
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_LED_IR_TX_5MM,
+                        "IR LED Tx 5mm (940nm)",
+                        ComponentCategory.DIODE,
+                        2 * STEP, 2 * STEP, 860,
+                        true, false, 5.0, 0.1),
+                "A", 0, 0, PinRole.ANODE,
+                "K", STEP, 0, PinRole.CATHODE));
+
+        // 21. Infrared photodiode (receiver) 5mm, 100 mil pitch; normally reverse-biased
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_PHOTODIODE_IR_RX_5MM,
+                        "IR Photodiode Rx 5mm (940nm)",
+                        ComponentCategory.DIODE,
+                        2 * STEP, 2 * STEP, 860,
+                        true, false, 30.0, 0.1),
+                "A", 0, 0, PinRole.ANODE,
+                "K", STEP, 0, PinRole.CATHODE));
 
         return Collections.unmodifiableList(specs);
     }

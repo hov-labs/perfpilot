@@ -298,7 +298,9 @@ public class Board3DSceneBuilderTest {
     @Test
     public void modelLeadsLandOnBoardPinsAtEveryRotation() {
         float tipY = HALF_T - 2.0f;
-        for (String code : new String[] {"IC_DIP_8", "RES_AXIAL_400MIL"}) {
+        for (String code : new String[] {"IC_DIP_8", "RES_AXIAL_400MIL",
+                "POT_TRIMPOT_RM065", "LDR_5MM_100MIL", "DIODE_ZENER_DO41", "LED_IR_TX_5MM",
+                "PHOTODIODE_IR_RX_5MM"}) {
             for (int rot : new int[] {0, 90, 180, 270}) {
                 ProjectWithDetails d = project(BoardType.BROWN_PERFBOARD);
                 int ax = 12 * STEP;
@@ -326,6 +328,36 @@ public class Board3DSceneBuilderTest {
                             hasWallAt(s, ex, ez, Board3DSceneBuilder.HOLE_DIAMETER_MM / 2f));
                 }
             }
+        }
+    }
+
+    @Test
+    public void everyBuiltInPartUsesItsModelAtEveryRotation() {
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            for (int rot : new int[] {0, 90, 180, 270}) {
+                ProjectWithDetails d = project(BoardType.GREEN_PERFBOARD);
+                addBuiltIn(d, spec.template.code, 13 * STEP, 17 * STEP, rot);
+                Board3DScene s = Board3DSceneBuilder.build(d, MODELS);
+                assertEquals(spec.template.code + " @" + rot, 1, s.modelPartCount);
+                assertSane(s, 70f, 90f);
+            }
+        }
+    }
+
+    @Test
+    public void trimmerWiperStaysOnItsOwnHoleWhenTurned() {
+        // Pin 2 of the triangle relative to pin 1, in grid steps: the turn must not mirror it.
+        int[][] wiper = {{1, 2}, {-2, 1}, {-1, -2}, {2, -1}};
+        for (int i = 0; i < 4; i++) {
+            ProjectWithDetails d = project(BoardType.BROWN_PERFBOARD);
+            addBuiltIn(d, "POT_TRIMPOT_RM065", 12 * STEP, 15 * STEP, i * 90);
+            float ex = (12 + wiper[i][0]) * 2.54f - BOARD_W / 200f;
+            float ez = (15 + wiper[i][1]) * 2.54f - BOARD_H / 200f;
+            boolean found = false;
+            for (float[] t : leadTips(Board3DSceneBuilder.build(d, MODELS), HALF_T - 2.0f)) {
+                found |= Math.abs(t[0] - ex) < 0.02f && Math.abs(t[1] - ez) < 0.02f;
+            }
+            assertTrue("wiper @" + i * 90, found);
         }
     }
 

@@ -244,7 +244,7 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
         ComponentTemplateEntity t = item.template;
         List<String> designators = designators(0L);
         ComponentDialog.Values initial = new ComponentDialog.Values();
-        initial.designator = DesignatorGenerator.next(t.category, designators);
+        initial.designator = DesignatorGenerator.nextForPart(t, designators);
         initial.valueLabel = "";
         initial.voltageV = t.defaultVoltageMaxV;
         initial.powerW = t.defaultPowerMaxW;

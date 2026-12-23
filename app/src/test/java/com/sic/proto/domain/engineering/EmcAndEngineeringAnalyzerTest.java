@@ -176,6 +176,36 @@ public class EmcAndEngineeringAnalyzerTest {
         }
     }
 
+    @Test
+    public void polarity_reverseBiasIsNormalOnlyForZenerAndPhotodiode() {
+        NetEntity vcc = net(10L, "VCC", NetType.POWER, 100.0);
+        NetEntity gnd = net(11L, "GND", NetType.GND, 100.0);
+        String[] codes = {BuiltInTemplates.CODE_DIODE_ZENER_DO41,
+                BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM, BuiltInTemplates.CODE_LED_IR_TX_5MM,
+                BuiltInTemplates.CODE_DIODE_DO41_400MIL};
+        List<ComponentWithPins> parts = new ArrayList<>();
+        for (int i = 0; i < codes.length; i++) {
+            // Anode to GND, cathode to VCC.
+            ComponentWithPins part = ThermalAnalyzerTest.buildPart(i + 1L, "D" + (i + 1), "",
+                    codes[i], 1016, 1016 * (i + 1), 0, true, 30.0, 0.1, 0.0);
+            part.pins.get(0).netId = gnd.id;
+            part.pins.get(1).netId = vcc.id;
+            parts.add(part);
+        }
+        List<EngineeringFinding> found = PolarityAndVoltageChecker.check(
+                project(parts, Arrays.asList(vcc, gnd)), 12.0);
+
+        assertFalse(hasFinding(found, EngineeringFinding.Code.REVERSE_POLARITY, "D1"));
+        assertFalse(hasFinding(found, EngineeringFinding.Code.REVERSE_POLARITY, "D2"));
+        assertTrue(hasFinding(found, EngineeringFinding.Code.REVERSE_POLARITY, "D3"));
+        assertTrue(hasFinding(found, EngineeringFinding.Code.REVERSE_POLARITY, "D4"));
+        assertEquals("nothing else is wrong", 2, found.size());
+
+        // The voltage rating is still checked for them.
+        found = PolarityAndVoltageChecker.check(project(parts, Arrays.asList(vcc, gnd)), 40.0);
+        assertTrue(hasFinding(found, EngineeringFinding.Code.VOLTAGE_EXCEEDED, "D2"));
+    }
+
     private static NetEntity net(long id, String name, NetType type, double currentMa) {
         NetEntity n = new NetEntity(1L, name, type, currentMa);
         n.id = id;

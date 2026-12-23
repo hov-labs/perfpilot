@@ -34,6 +34,19 @@ public class LocalAestheticAnalyzerTest {
     }
 
     @Test
+    public void irLedsDoNotFormAnIndicatorBar() {
+        LayoutPlan plan = LocalAestheticAnalyzer.analyze(
+                new TestCircuits.Builder("IR", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                        .part("LED1", "", BuiltInTemplates.CODE_LED_IR_TX_5MM)
+                        .part("LED2", "", BuiltInTemplates.CODE_LED_IR_TX_5MM)
+                        .part("LED3", "red", BuiltInTemplates.CODE_LED_5MM_100MIL)
+                        .part("D1", "", BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM)
+                        .build(), "en");
+        assertTrue(ofType(plan, AestheticRule.RuleType.ALIGN_ROW).isEmpty());
+        assertTrue(plan.anchors.isEmpty());
+    }
+
+    @Test
     public void recognizesTheLedChaser() {
         LayoutPlan plan = LocalAestheticAnalyzer.analyze(TestCircuits.ledChaser(true), "ru");
         assertEquals(LayoutPlan.Source.OFFLINE_FALLBACK, plan.source);
