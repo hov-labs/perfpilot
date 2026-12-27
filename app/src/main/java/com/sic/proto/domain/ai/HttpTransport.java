@@ -40,12 +40,15 @@ public interface HttpTransport {
     /** Largest response body read (protects memory against a runaway server). */
     int MAX_RESPONSE_BYTES = 1 << 20;
 
+    /** A server that cannot be reached is given up sooner than one that is thinking. */
+    int MAX_CONNECT_TIMEOUT_MS = 15_000;
+
     /** {@link HttpURLConnection} implementation. */
     HttpTransport DEFAULT = (url, headers, body, timeoutMs) -> {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         try {
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(timeoutMs);
+            conn.setConnectTimeout(Math.min(timeoutMs, MAX_CONNECT_TIMEOUT_MS));
             conn.setReadTimeout(timeoutMs);
             conn.setDoOutput(true);
             conn.setUseCaches(false);

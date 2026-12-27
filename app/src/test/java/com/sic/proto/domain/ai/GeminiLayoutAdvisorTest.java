@@ -131,12 +131,12 @@ public class GeminiLayoutAdvisorTest {
         advise(t, "  " + KEY + " ", null);
         assertEquals(1, t.calls);
         assertEquals("gemini-flash-latest", GeminiLayoutAdvisor.DEFAULT_MODEL);
-        assertEquals(25_000, GeminiLayoutAdvisor.DEFAULT_TIMEOUT_MS);
+        assertEquals(90_000, GeminiLayoutAdvisor.DEFAULT_TIMEOUT_MS);
         assertEquals("https://generativelanguage.googleapis.com/v1beta/models/"
                 + "gemini-flash-latest:generateContent", t.url);
         assertFalse("key not in the URL", t.url.contains(KEY));
         assertEquals(KEY, t.headers.get("x-goog-api-key"));
-        assertEquals(25_000, t.timeout);
+        assertEquals(90_000, t.timeout);
 
         Object body = MiniJson.parse(t.body);
         Object config = MiniJson.get(body, "generationConfig");

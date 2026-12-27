@@ -19,7 +19,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class GeminiSchematicImporter {
 
-    public static final int DEFAULT_TIMEOUT_MS = 35_000;
+    /** Reading a picture can take a thinking model over two minutes; the user can cancel. */
+    public static final int DEFAULT_TIMEOUT_MS = 240_000;
 
     /** The answer was readable, but no part was found. Other reasons: {@code REASON_*} of
      * {@link GeminiLayoutAdvisor}. */

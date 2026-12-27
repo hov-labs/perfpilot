@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * {@link HttpURLConnection} transport for the layout advisor that can be aborted from another
  * thread: {@link #cancel()} disconnects the request in flight, so "Cancel" does not wait for the
- * 10 s network timeout. One transport per run.
+ * network timeout. One transport per run.
  */
 public final class CancellableHttpTransport implements HttpTransport {
 
@@ -50,7 +50,7 @@ public final class CancellableHttpTransport implements HttpTransport {
                 throw new InterruptedIOException("cancelled");
             }
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(timeoutMs);
+            conn.setConnectTimeout(Math.min(timeoutMs, MAX_CONNECT_TIMEOUT_MS));
             conn.setReadTimeout(timeoutMs);
             conn.setDoOutput(true);
             conn.setUseCaches(false);

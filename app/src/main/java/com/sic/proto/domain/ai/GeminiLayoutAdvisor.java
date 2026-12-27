@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
 public final class GeminiLayoutAdvisor {
 
     public static final String DEFAULT_MODEL = "gemini-flash-latest";
-    public static final int DEFAULT_TIMEOUT_MS = 25_000;
+    /** Thinking models may need more than half a minute; the user can cancel at any time. */
+    public static final int DEFAULT_TIMEOUT_MS = 90_000;
     static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/";
 
     public static final String REASON_NO_API_KEY = "NO_API_KEY";

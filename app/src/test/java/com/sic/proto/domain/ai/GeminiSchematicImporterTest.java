@@ -96,7 +96,7 @@ public class GeminiSchematicImporterTest {
         assertFalse(t.url.contains(KEY));
         assertFalse(t.body.contains(KEY));
         assertEquals(KEY, t.headers.get("x-goog-api-key"));
-        assertEquals(35_000, t.timeout);
+        assertEquals(240_000, t.timeout);
 
         Object root = MiniJson.parse(t.body);
         assertEquals("application/json", MiniJson.get(
