@@ -238,7 +238,11 @@ public final class PlacementProblem {
             return (long) Math.max(1, b.widthUnits()) * Math.max(1, b.heightUnits());
         }
 
-        /** Returns {@code true} if placing this component at {@code (x, y, rotIdx)} fits on board. */
+        /**
+         * Returns {@code true} if placing this component at {@code (x, y, rotIdx)} fits on board:
+         * the body is inside and no pin is on the edge, where there are no holes. A part the user
+         * locked in an older project may keep its pins on the edge, since it must not be moved.
+         */
         public boolean fitsInBoard(
                 int xUnits, int yUnits, int rotIdx, int boardWidthUnits, int boardHeightUnits) {
             IntRect lb = localBoundsByRot[rotIdx];
@@ -250,10 +254,12 @@ public final class PlacementProblem {
             }
             int[] dxs = rotPinDx[rotIdx];
             int[] dys = rotPinDy[rotIdx];
+            int clearance = isFixedOnBoard() ? 0 : BoardGeometry.EDGE_CLEARANCE_UNITS;
             for (int p = 0; p < dxs.length; p++) {
                 int px = xUnits + dxs[p];
                 int py = yUnits + dys[p];
-                if (px < 0 || py < 0 || px > boardWidthUnits || py > boardHeightUnits) {
+                if (px < clearance || py < clearance || px > boardWidthUnits - clearance
+                        || py > boardHeightUnits - clearance) {
                     return false;
                 }
             }

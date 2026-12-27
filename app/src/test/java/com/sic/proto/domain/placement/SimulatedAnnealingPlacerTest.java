@@ -109,6 +109,52 @@ public class SimulatedAnnealingPlacerTest {
     }
 
     @Test
+    public void place_keepsPinsOfMovablePartsOffTheBoardEdge() {
+        // Parts whose body is not wider than their pins, some already standing on the edge.
+        String[] codes = {BuiltInTemplates.CODE_SWITCH_TACTILE_6MM, BuiltInTemplates.CODE_IC_DIP_8,
+                BuiltInTemplates.CODE_RES_AXIAL_400MIL, BuiltInTemplates.CODE_CONN_PLS_2,
+                BuiltInTemplates.CODE_IC_DIP_28, BuiltInTemplates.CODE_CONN_TERMINAL_3P_508};
+        for (long seed = 1; seed <= 4; seed++) {
+            List<PlacementProblem.ComponentSpec> comps = new ArrayList<>();
+            for (int i = 0; i < codes.length; i++) {
+                BuiltInTemplates.TemplateSpec t = findTemplate(codes[i]);
+                comps.add(new PlacementProblem.ComponentSpec(i + 1, "P" + i, t.template.category,
+                        t.template.widthUnits, t.template.heightUnits, toPinPoints(t.pins),
+                        0, i * 5 * 254, 0, false, i < 2));
+            }
+            // 5080 = 20 steps: both edges of this board lie on the grid. No nets, because wires
+            // would pull the parts to the middle and hide a pin left on the edge.
+            PlacementProblem problem = new PlacementProblem(5080, 7620, 254, comps,
+                    Collections.emptyList());
+            PlacementResult r = placer.place(problem, PlacementConfig.builder().seed(seed)
+                    .restarts(2).maxIterationsPerRestart(3000).build(), null);
+            assertTrue(r.failureReason, r.feasible);
+            for (int i = 0; i < codes.length; i++) {
+                ComponentPose pose = r.findPose(i + 1);
+                assertTrue(codes[i] + " at " + pose, BoardGeometry.areAllPinsClearOfEdges(
+                        pose.xUnits, pose.yUnits, pose.rotationDeg,
+                        comps.get(i).localPinOffsets, 5080, 7620));
+            }
+        }
+    }
+
+    @Test
+    public void place_lockedPartOnTheEdgeOfAnOldProjectStaysThere() {
+        List<IntPoint> resPins = Arrays.asList(new IntPoint(0, 0), new IntPoint(1016, 0));
+        PlacementProblem problem = new PlacementProblem(7000, 9000, 254, Arrays.asList(
+                new PlacementProblem.ComponentSpec(1L, "R1", ComponentCategory.RESISTOR, 1016, 254,
+                        resPins, 0, 2540, 0, true, true),
+                new PlacementProblem.ComponentSpec(2L, "R2", ComponentCategory.RESISTOR, 1016, 254,
+                        resPins, 0, 5080, 0, false, true)), Collections.emptyList());
+        PlacementResult r = placer.place(problem, PlacementConfig.builder().seed(3L).build(), null);
+        assertTrue(r.failureReason, r.feasible);
+        assertEquals(new ComponentPose(1L, 0, 2540, 0), r.findPose(1L));
+        ComponentPose moved = r.findPose(2L);
+        assertTrue("" + moved, BoardGeometry.areAllPinsClearOfEdges(moved.xUnits, moved.yUnits,
+                moved.rotationDeg, resPins, 7000, 9000));
+    }
+
+    @Test
     public void place_overcrowdedBoard_returnsInfeasibleQuicklyWithoutHanging() {
         BuiltInTemplates.TemplateSpec dip16 = findTemplate(BuiltInTemplates.CODE_IC_DIP_16);
         List<IntPoint> dipPins = toPinPoints(dip16.pins);

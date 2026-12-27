@@ -1,10 +1,14 @@
 package com.sic.proto.ui.board;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.sic.proto.data.model.IntPoint;
 import com.sic.proto.data.model.IntRect;
+import com.sic.proto.data.seed.BuiltInTemplates;
+import com.sic.proto.domain.export.SolderMapGrid;
 
 import org.junit.Test;
 
@@ -101,6 +105,80 @@ public class InitialPlacerTest {
                         new InitialPlacer.Request(5, dip8())));
         assertFalse(r.notPlaced.isEmpty());
         assertEquals(5, r.placements.size() + r.notPlaced.size());
+    }
+
+    /** Every built-in part, alone on boards of several sizes: each pin is on an existing hole. */
+    @Test
+    public void everyBuiltInPartIsPlacedOnRealHoles() {
+        int[][] boards = {{7000, 9000}, {5000, 7000}, {10000, 15000}, {5080, 5080}};
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            PartShape s = shape(spec);
+            for (int[] b : boards) {
+                InitialPlacer.Result r = new InitialPlacer(b[0], b[1], STEP, STEP).place(
+                        Collections.emptyList(),
+                        Collections.singletonList(new InitialPlacer.Request(1, s)));
+                assertEquals(spec.template.code, 1, r.placements.size());
+                InitialPlacer.Placement p = r.placements.get(0);
+                assertOnHoles(spec.template.code, s, p.xUnits, p.yUnits, p.rotationDeg, b);
+            }
+        }
+    }
+
+    /** Dragging far beyond each corner stops at the last holes, at every rotation. */
+    @Test
+    public void draggingToTheEdgeKeepsPinsOnRealHoles() {
+        int[] board = {7000, 9000};
+        int far = 60 * STEP;
+        for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
+            PartShape s = shape(spec);
+            for (int rot = 0; rot < 360; rot += 90) {
+                for (int[] to : new int[][] {{-far, -far}, {far, -far}, {-far, far}, {far, far}}) {
+                    int[] xy = s.clampToBoard(to[0], to[1], rot, board[0], board[1], STEP);
+                    assertTrue(spec.template.code + " @" + rot, xy != null);
+                    assertOnHoles(spec.template.code + " @" + rot, s, xy[0], xy[1], rot, board);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void tactileButtonStopsOneStepFromTheEdge() {
+        // Its body is as wide as its pin rows, so before the fix the pins stood on x = 0.
+        PartShape button = new PartShape(3 * STEP, 2 * STEP, new int[] {0, 3 * STEP, 0, 3 * STEP},
+                new int[] {0, 0, 2 * STEP, 2 * STEP});
+        assertFalse(button.fitsBoard(0, STEP, 0, 7000, 9000));
+        assertFalse(button.fitsBoard(STEP, 0, 0, 7000, 9000));
+        assertTrue(button.fitsBoard(STEP, STEP, 0, 7000, 9000));
+        assertArrayEquals(new int[] {STEP, STEP},
+                button.clampToBoard(0, 0, 0, 7000, 9000, STEP));
+        // 20 × 254 = 5080: the far edge is on the grid too and has no holes either.
+        assertFalse(button.fitsBoard(17 * STEP, STEP, 0, 5080, 5080));
+        assertArrayEquals(new int[] {16 * STEP, 17 * STEP},
+                button.clampToBoard(5080, 5080, 0, 5080, 5080, STEP));
+    }
+
+    private static PartShape shape(BuiltInTemplates.TemplateSpec spec) {
+        int[] dx = new int[spec.pins.size()];
+        int[] dy = new int[spec.pins.size()];
+        for (int i = 0; i < dx.length; i++) {
+            dx[i] = spec.pins.get(i).dxUnits;
+            dy[i] = spec.pins.get(i).dyUnits;
+        }
+        return new PartShape(spec.template.widthUnits, spec.template.heightUnits, dx, dy);
+    }
+
+    private static void assertOnHoles(String what, PartShape s, int x, int y, int rot,
+            int[] board) {
+        for (int i = 0; i < s.pinCount(); i++) {
+            IntPoint pin = s.pin(i, x, y, rot);
+            assertEquals(what, 0, pin.xUnits % STEP);
+            assertEquals(what, 0, pin.yUnits % STEP);
+            int col = pin.xUnits / STEP;
+            int row = pin.yUnits / STEP;
+            assertTrue(what + " pin " + (i + 1) + " at hole " + col + ", " + row,
+                    col >= 1 && col <= SolderMapGrid.lastInteriorIndex(board[0], STEP)
+                            && row >= 1 && row <= SolderMapGrid.lastInteriorIndex(board[1], STEP));
+        }
     }
 
     @Test

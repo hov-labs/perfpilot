@@ -60,12 +60,15 @@ public final class PartShape {
                 xUnits, yUnits, pinDx[index], pinDy[index], rotationDeg);
     }
 
-    /** {@code true} if the body and every pin lie inside the board (same rule as the repository). */
+    /**
+     * {@code true} if the body lies inside the board and every pin is where holes can be, not on
+     * the edge. Stricter than the repository, which still accepts edge pins of older projects.
+     */
     public boolean fitsBoard(int xUnits, int yUnits, int rotationDeg, int boardW, int boardH) {
         if (!BoardGeometry.isRectInsideBoard(bounds(xUnits, yUnits, rotationDeg), boardW, boardH)) {
             return false;
         }
-        return BoardGeometry.areAllPinsInsideBoard(
+        return BoardGeometry.areAllPinsClearOfEdges(
                 xUnits, yUnits, rotationDeg, localPins, boardW, boardH);
     }
 
@@ -77,7 +80,7 @@ public final class PartShape {
     @Nullable
     public int[] clampToBoard(
             int xUnits, int yUnits, int rotationDeg, int boardW, int boardH, int gridStep) {
-        IntRect b = bounds(xUnits, yUnits, rotationDeg);
+        IntRect b = boundsWithPads(xUnits, yUnits, rotationDeg);
         if (b.widthUnits() > boardW || b.heightUnits() > boardH) {
             return null;
         }
@@ -94,6 +97,25 @@ public final class PartShape {
             y -= ceilSteps(b.bottomUnits - boardH, gridStep);
         }
         return fitsBoard(x, y, rotationDeg, boardW, boardH) ? new int[] {x, y} : null;
+    }
+
+    /** Body bounds grown to keep every pin {@link BoardGeometry#EDGE_CLEARANCE_UNITS} inside. */
+    @NonNull
+    private IntRect boundsWithPads(int xUnits, int yUnits, int rotationDeg) {
+        IntRect b = bounds(xUnits, yUnits, rotationDeg);
+        int left = b.leftUnits;
+        int top = b.topUnits;
+        int right = b.rightUnits;
+        int bottom = b.bottomUnits;
+        int pad = BoardGeometry.EDGE_CLEARANCE_UNITS;
+        for (int i = 0; i < pinDx.length; i++) {
+            IntPoint p = pin(i, xUnits, yUnits, rotationDeg);
+            left = Math.min(left, p.xUnits - pad);
+            top = Math.min(top, p.yUnits - pad);
+            right = Math.max(right, p.xUnits + pad);
+            bottom = Math.max(bottom, p.yUnits + pad);
+        }
+        return new IntRect(left, top, right, bottom);
     }
 
     private static int ceilSteps(int distance, int step) {

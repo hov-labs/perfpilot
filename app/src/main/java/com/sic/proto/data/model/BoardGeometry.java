@@ -25,6 +25,8 @@ public final class BoardGeometry {
     public static final int MIN_BOARD_GRID_STEPS = 10;
     /** Minimum allowed board dimension in units (10 * 254 = 2540 units = 25.4 mm). */
     public static final int MIN_BOARD_SIZE_UNITS = MIN_BOARD_GRID_STEPS * DEFAULT_GRID_STEP_UNITS;
+    /** Minimum distance from a hole centre to the board edge: the radius of a 1.8 mm pad. */
+    public static final int EDGE_CLEARANCE_UNITS = 90;
 
     private BoardGeometry() {
         // Utility class.
@@ -256,6 +258,32 @@ public final class BoardGeometry {
                     localPin.xUnits, localPin.yUnits, normalized);
             if (!isPointInsideBoard(
                     absPin.xUnits, absPin.yUnits, boardWidthUnits, boardHeightUnits)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks whether every rotated pin keeps {@link #EDGE_CLEARANCE_UNITS} to the board edges. For
+     * grid-aligned parts these are exactly the positions of real holes: a perfboard has none at
+     * {@code x = 0} or {@code y = 0}. A part without pins always passes.
+     */
+    public static boolean areAllPinsClearOfEdges(
+            int componentXUnits,
+            int componentYUnits,
+            int rotationDeg,
+            @NonNull List<IntPoint> localPinOffsets,
+            int boardWidthUnits,
+            int boardHeightUnits) {
+        int normalized = normalizeRotationDeg(rotationDeg);
+        for (IntPoint localPin : localPinOffsets) {
+            IntPoint pin = toBoardPinPosition(componentXUnits, componentYUnits,
+                    localPin.xUnits, localPin.yUnits, normalized);
+            if (pin.xUnits < EDGE_CLEARANCE_UNITS
+                    || pin.yUnits < EDGE_CLEARANCE_UNITS
+                    || pin.xUnits > boardWidthUnits - EDGE_CLEARANCE_UNITS
+                    || pin.yUnits > boardHeightUnits - EDGE_CLEARANCE_UNITS) {
                 return false;
             }
         }

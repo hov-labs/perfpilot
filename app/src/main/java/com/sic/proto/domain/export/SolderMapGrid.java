@@ -18,9 +18,9 @@ import com.sic.proto.data.model.BoardGeometry;
  */
 public final class SolderMapGrid {
     /** Copper pad diameter of a perfboard hole (1.8 mm), shared with the board editor. */
-    public static final int PAD_DIAMETER_UNITS = 180;
+    public static final int PAD_DIAMETER_UNITS = 2 * BoardGeometry.EDGE_CLEARANCE_UNITS;
     /** Minimum distance from a hole centre to the board edge (a pad radius). */
-    public static final int EDGE_CLEARANCE_UNITS = PAD_DIAMETER_UNITS / 2;
+    public static final int EDGE_CLEARANCE_UNITS = BoardGeometry.EDGE_CLEARANCE_UNITS;
 
     public final int boardWidthUnits;
     public final int boardHeightUnits;
