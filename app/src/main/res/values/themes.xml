@@ -9,5 +9,12 @@
         <item name="colorOnSecondaryContainer">@color/green_on_primary_container</item>
     </style>
 
-    <style name="Theme.Proto" parent="Base.Theme.Proto" />
+    <style name="Theme.Proto" parent="Base.Theme.Proto">
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Proto.AlertDialog</item>
+    </style>
+
+    <!-- Dialogs with text fields shrink above the keyboard, so their buttons stay reachable. -->
+    <style name="ThemeOverlay.Proto.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
 </resources>
