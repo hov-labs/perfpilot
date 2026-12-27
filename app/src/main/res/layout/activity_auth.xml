@@ -90,7 +90,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="@string/auth_hint_password"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle"
+            app:errorIconDrawable="@null">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/auth_password_input"
@@ -108,7 +109,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="@string/auth_hint_confirm"
-            app:endIconMode="password_toggle">
+            app:endIconMode="password_toggle"
+            app:errorIconDrawable="@null">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/auth_confirm_input"
