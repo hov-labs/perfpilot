@@ -421,4 +421,43 @@
     <string name="import_discard_message">Распознанная схема и ваши исправления не сохранятся.</string>
     <string name="import_discard_stay">Остаться</string>
     <string name="import_discard_leave">Выйти</string>
+
+    <!-- TASK-016: напоминания -->
+    <string name="notifications_title">Уведомления</string>
+    <string name="action_close">Закрыть</string>
+    <string name="notifications_switch">Напоминания</string>
+    <string name="notifications_note">Если вы не открывали Perfpilot 3 дня, напомним о незавершённой сборке или пришлём совет по пайке.</string>
+    <string name="notifications_test">Проверить сейчас</string>
+    <string name="notifications_test_sent">Готово: посмотрите в шторке уведомлений</string>
+    <string name="notifications_blocked">Уведомления запрещены. Включите их в настройках телефона.</string>
+    <string name="reminder_channel_name">Напоминания</string>
+    <string name="reminder_channel_description">Незавершённая сборка и советы по пайке после 3 дней без приложения</string>
+    <string name="reminder_assembly_title">Продолжите сборку: %1$s</string>
+    <plurals name="reminder_assembly_text">
+        <item quantity="one">Выполнено %1$d из %2$d шага. Откройте, чтобы продолжить пайку.</item>
+        <item quantity="few">Выполнено %1$d из %2$d шагов. Откройте, чтобы продолжить пайку.</item>
+        <item quantity="many">Выполнено %1$d из %2$d шагов. Откройте, чтобы продолжить пайку.</item>
+        <item quantity="other">Выполнено %1$d из %2$d шагов. Откройте, чтобы продолжить пайку.</item>
+    </plurals>
+    <string name="reminder_assembly_new_title">Начните сборку: %1$s</string>
+    <plurals name="reminder_assembly_new_text">
+        <item quantity="one">Компоновка готова, впереди %1$d шаг. Откройте, чтобы начать пайку.</item>
+        <item quantity="few">Компоновка готова, впереди %1$d шага. Откройте, чтобы начать пайку.</item>
+        <item quantity="many">Компоновка готова, впереди %1$d шагов. Откройте, чтобы начать пайку.</item>
+        <item quantity="other">Компоновка готова, впереди %1$d шагов. Откройте, чтобы начать пайку.</item>
+    </plurals>
+    <string name="reminder_tip_title">Пора собрать новую плату в Perfpilot?</string>
+    <string name="reminder_tip_text">Совет: %1$s</string>
+    <string-array name="reminder_tips">
+        <item>прогрейте площадку и вывод вместе 1–2 секунды и только потом подавайте припой.</item>
+        <item>сначала паяйте низкие детали: резисторы и диоды, затем микросхемы, а высокие — в конце.</item>
+        <item>ставьте блокировочный конденсатор 100 нФ вплотную к выводу питания каждой микросхемы.</item>
+        <item>проверьте полярность до пайки: полоса на электролитическом конденсаторе отмечает минус.</item>
+        <item>полоска на диоде отмечает катод. Длинная ножка светодиода — анод.</item>
+        <item>со стороны пайки плата зеркальна. Перед пайкой проводов включите в редакторе вид снизу.</item>
+        <item>перед первым включением прозвоните мультиметром питание и землю: замыкания быть не должно.</item>
+        <item>вместо микросхемы припаяйте панельку: микросхема не перегреется и её легко заменить.</item>
+        <item>ставьте разъёмы у края платы, чтобы кабели не шли над деталями.</item>
+        <item>хорошая пайка гладкая и похожа на конус. Если получился шарик, прогрейте её ещё раз с флюсом.</item>
+    </string-array>
 </resources>

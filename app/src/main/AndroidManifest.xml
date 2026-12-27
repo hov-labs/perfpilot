@@ -5,6 +5,10 @@
     <!-- ADR-010: optional Gemini layout advisor (works offline without it) and schematic import. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- TASK-016: local reminders after 3 days without the app (inexact alarm). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -63,6 +67,18 @@
         <activity
             android:name=".ui.schematic.SchematicImportReviewActivity"
             android:exported="false" />
+
+        <!-- TASK-016: shows the reminder; plans it again after a restart -->
+        <receiver
+            android:name=".ui.reminder.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".ui.reminder.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Lets the camera app write one photo into our private cache -->
         <provider

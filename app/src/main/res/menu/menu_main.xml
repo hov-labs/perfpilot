@@ -6,6 +6,10 @@
         android:title="@string/menu_ai_settings"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_notifications"
+        android:title="@string/notifications_title"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_language"
         android:title="@string/settings_language"
         app:showAsAction="never" />

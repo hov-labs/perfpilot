@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.sic.proto.R;
+import com.sic.proto.ui.reminder.ReminderScheduler;
 
 /**
  * Common base for all screens: edge-to-edge insets handling and the shared toolbar.
@@ -27,6 +28,12 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ReminderScheduler.onAppActive(this);
     }
 
     @Override

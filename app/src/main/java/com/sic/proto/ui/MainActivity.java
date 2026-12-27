@@ -21,11 +21,13 @@ import com.sic.proto.data.repository.ProtoRepository;
 import com.sic.proto.ui.ai.AiSettingsDialog;
 import com.sic.proto.ui.project.ProjectScreenActivity;
 import com.sic.proto.ui.project.ProjectWorkspaceActivity;
+import com.sic.proto.ui.reminder.NotificationSettingsDialog;
 
 import java.util.Locale;
 
 /**
- * Screen 1 — "My projects": list of saved projects, create / open / delete, language settings.
+ * Screen 1 — "My projects": list of saved projects, create / open / delete, language and
+ * notification settings.
  */
 public class MainActivity extends BaseActivity implements ProjectsAdapter.Listener {
 
@@ -36,6 +38,7 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
     private ProjectsAdapter adapter;
     private RecyclerView list;
     private View emptyState;
+    private NotificationSettingsDialog notificationSettings;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -43,6 +46,7 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
         setContentView(R.layout.activity_main);
         setupToolbar(getString(R.string.screen_my_projects), false);
 
+        notificationSettings = new NotificationSettingsDialog(this);
         repository = new ProtoRepository(getApplicationContext());
         list = findViewById(R.id.projects_list);
         emptyState = findViewById(R.id.empty_state);
@@ -101,6 +105,10 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_language) {
             showLanguageDialog();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_notifications) {
+            notificationSettings.show();
             return true;
         }
         if (item.getItemId() == R.id.action_ai_settings) {

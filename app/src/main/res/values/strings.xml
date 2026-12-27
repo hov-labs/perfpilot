@@ -425,4 +425,39 @@
     <string name="import_discard_message">The recognized schematic and your corrections will be lost.</string>
     <string name="import_discard_stay">Stay</string>
     <string name="import_discard_leave">Leave</string>
+
+    <!-- TASK-016: reminders -->
+    <string name="notifications_title">Notifications</string>
+    <string name="action_close">Close</string>
+    <string name="notifications_switch">Reminders</string>
+    <string name="notifications_note">If you have not opened Perfpilot for 3 days, we will remind you about an unfinished assembly or send a soldering tip.</string>
+    <string name="notifications_test">Send test</string>
+    <string name="notifications_test_sent">Done: see the notification shade</string>
+    <string name="notifications_blocked">Notifications are blocked. Allow them in the phone settings.</string>
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Unfinished assembly and soldering tips after 3 days without the app</string>
+    <string name="reminder_assembly_title">Continue assembly: %1$s</string>
+    <plurals name="reminder_assembly_text">
+        <item quantity="one">%1$d of %2$d step done. Open to continue soldering.</item>
+        <item quantity="other">%1$d of %2$d steps done. Open to continue soldering.</item>
+    </plurals>
+    <string name="reminder_assembly_new_title">Start assembly: %1$s</string>
+    <plurals name="reminder_assembly_new_text">
+        <item quantity="one">The layout is ready, %1$d step to go. Open to start soldering.</item>
+        <item quantity="other">The layout is ready, %1$d steps to go. Open to start soldering.</item>
+    </plurals>
+    <string name="reminder_tip_title">Time for a new board in Perfpilot?</string>
+    <string name="reminder_tip_text">Tip: %1$s</string>
+    <string-array name="reminder_tips">
+        <item>Heat the pad and the lead together for 1–2 seconds, and only then add solder.</item>
+        <item>Solder low parts first: resistors and diodes, then ICs, and tall parts last.</item>
+        <item>Place a 100 nF decoupling capacitor right next to the power pin of every IC.</item>
+        <item>Check the polarity before soldering: the stripe on an electrolytic capacitor marks its minus lead.</item>
+        <item>The stripe on a diode marks the cathode. The longer lead of an LED is the anode.</item>
+        <item>From the solder side the board is mirrored. Switch the editor to the bottom view before soldering wires.</item>
+        <item>Before the first power-on, check with a multimeter that power and ground are not shorted.</item>
+        <item>Solder a socket instead of the IC: it will not overheat and is easy to replace.</item>
+        <item>Place connectors at the board edge so that cables do not cross the parts.</item>
+        <item>A good solder joint is smooth and cone-shaped. If it looks like a ball, reheat it with some flux.</item>
+    </string-array>
 </resources>
