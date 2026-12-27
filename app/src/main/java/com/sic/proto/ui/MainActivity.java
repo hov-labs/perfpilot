@@ -19,6 +19,7 @@ import com.sic.proto.R;
 import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.data.repository.ProtoRepository;
 import com.sic.proto.ui.ai.AiSettingsDialog;
+import com.sic.proto.ui.auth.AccountDialog;
 import com.sic.proto.ui.project.ProjectScreenActivity;
 import com.sic.proto.ui.project.ProjectWorkspaceActivity;
 import com.sic.proto.ui.reminder.NotificationSettingsDialog;
@@ -26,8 +27,8 @@ import com.sic.proto.ui.reminder.NotificationSettingsDialog;
 import java.util.Locale;
 
 /**
- * Screen 1 — "My projects": list of saved projects, create / open / delete, language and
- * notification settings.
+ * Screen 1 — "My projects": list of saved projects, create / open / delete, account, language
+ * and notification settings.
  */
 public class MainActivity extends BaseActivity implements ProjectsAdapter.Listener {
 
@@ -43,6 +44,9 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) {
+            return;
+        }
         setContentView(R.layout.activity_main);
         setupToolbar(getString(R.string.screen_my_projects), false);
 
@@ -109,6 +113,10 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
         }
         if (item.getItemId() == R.id.action_notifications) {
             notificationSettings.show();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_account) {
+            AccountDialog.show(this);
             return true;
         }
         if (item.getItemId() == R.id.action_ai_settings) {

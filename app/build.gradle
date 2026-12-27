@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
+    // ADR-012: needs app/google-services.json from the Firebase console (not in Git).
+    alias(libs.plugins.google.services)
 }
 
 // ADR-010: the Gemini API key comes from the untracked local.properties (GEMINI_API_KEY=...),
@@ -58,6 +60,8 @@ dependencies {
     implementation libs.appcompat
     implementation libs.constraintlayout
     implementation libs.material
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.auth
     implementation libs.room.runtime
     annotationProcessor libs.room.compiler
     testImplementation libs.junit

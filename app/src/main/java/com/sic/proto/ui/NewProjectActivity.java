@@ -41,6 +41,9 @@ public class NewProjectActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) {
+            return;
+        }
         setContentView(R.layout.activity_new_project);
         setupToolbar(getString(R.string.screen_new_project), true);
         repository = new ProtoRepository(getApplicationContext());

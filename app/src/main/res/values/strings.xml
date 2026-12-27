@@ -460,4 +460,50 @@
         <item>Place connectors at the board edge so that cables do not cross the parts.</item>
         <item>A good solder joint is smooth and cone-shaped. If it looks like a ball, reheat it with some flux.</item>
     </string-array>
+
+    <!-- TASK-017: account -->
+    <string name="brand_name" translatable="false">Perfpilot</string>
+    <string name="brand_subtitle">Perfboard layout assistant</string>
+    <string name="auth_mode_sign_in">Sign in</string>
+    <string name="auth_mode_register">Register</string>
+    <string name="auth_hint_email">Email</string>
+    <string name="auth_hint_password">Password</string>
+    <string name="auth_hint_confirm">Repeat the password</string>
+    <string name="auth_password_helper">At least 6 characters</string>
+    <string name="auth_action_sign_in">Sign in</string>
+    <string name="auth_action_register">Create account</string>
+    <string name="auth_forgot">Forgot password?</string>
+    <string name="auth_reset_title">Password reset</string>
+    <string name="auth_reset_message">We will send a link to set a new password.</string>
+    <string name="auth_reset_send">Send</string>
+    <string name="auth_reset_sent_title">Check your mail</string>
+    <string name="auth_reset_sent_message">If there is an account for %1$s, the email is on its way. If you cannot see it, look in the Spam folder.</string>
+    <string name="auth_error_email_empty">Enter your email</string>
+    <string name="auth_error_email_invalid">Check the email address</string>
+    <string name="auth_error_password_empty">Enter the password</string>
+    <string name="auth_error_password_short">The password needs at least 6 characters</string>
+    <string name="auth_error_confirm_empty">Repeat the password</string>
+    <string name="auth_error_confirm_mismatch">The passwords do not match</string>
+    <string name="auth_error_wrong_credentials">Wrong email or password</string>
+    <string name="auth_error_email_taken">There is already an account with this email. Sign in or reset the password.</string>
+    <string name="auth_error_weak_password">The password is too simple, choose another one</string>
+    <string name="auth_error_too_many">Too many attempts. Wait a few minutes and try again.</string>
+    <string name="auth_error_network">No internet connection</string>
+    <string name="auth_error_disabled">This account is blocked</string>
+    <string name="auth_error_unknown">Something went wrong. Try again later.</string>
+    <string name="verify_title">Confirm your email</string>
+    <string name="verify_message">Open the email we sent to this address and tap the link in it. Then come back here. If you cannot see it, look in the Spam folder.</string>
+    <string name="verify_check">I have confirmed — check</string>
+    <string name="verify_resend">Send the email again</string>
+    <string name="verify_resend_wait">Send again in %1$d s</string>
+    <string name="verify_resent">The email has been sent</string>
+    <string name="verify_send_failed">Could not send the email. Try sending it again.</string>
+    <string name="verify_not_yet">The email is not confirmed yet</string>
+    <string name="verify_sign_out">Sign out / change email</string>
+    <string name="account_title">Account</string>
+    <string name="account_verified">%1$s\nEmail confirmed</string>
+    <string name="account_not_verified">%1$s\nEmail not confirmed</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_title">Sign out?</string>
+    <string name="account_sign_out_message">Your projects stay on this phone. You will need the internet to sign in again.</string>
 </resources>

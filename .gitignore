@@ -8,3 +8,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# ADR-012: Firebase config, never published. Download it from the Firebase console to build the app.
+/app/google-services.json

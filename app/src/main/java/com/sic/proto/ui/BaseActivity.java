@@ -15,10 +15,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.sic.proto.R;
+import com.sic.proto.domain.auth.AuthGate;
+import com.sic.proto.ui.auth.AuthSession;
 import com.sic.proto.ui.reminder.ReminderScheduler;
 
 /**
- * Common base for all screens: edge-to-edge insets handling and the shared toolbar.
+ * Common base for all screens: account gate (ADR-012), edge-to-edge insets handling and the
+ * shared toolbar.
  *
  * <p>Every layout must have a root view with id {@code root} and include {@code view_toolbar}.
  */
@@ -28,6 +31,19 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        if (AuthSession.screen() != requiredScreen()) {
+            AuthSession.openScreen(this);
+        }
+    }
+
+    /**
+     * What the account must have reached to see this screen; otherwise {@link #onCreate} opens the
+     * right screen and finishes this one, and subclasses must stop when {@link #isFinishing()}.
+     * Checked on every screen, because a reminder opens Screen 8 directly.
+     */
+    @NonNull
+    protected AuthGate.Screen requiredScreen() {
+        return AuthGate.Screen.MAIN;
     }
 
     @Override

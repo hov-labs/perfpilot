@@ -460,4 +460,49 @@
         <item>ставьте разъёмы у края платы, чтобы кабели не шли над деталями.</item>
         <item>хорошая пайка гладкая и похожа на конус. Если получился шарик, прогрейте её ещё раз с флюсом.</item>
     </string-array>
+
+    <!-- TASK-017: аккаунт -->
+    <string name="brand_subtitle">Помощник компоновки плат</string>
+    <string name="auth_mode_sign_in">Вход</string>
+    <string name="auth_mode_register">Регистрация</string>
+    <string name="auth_hint_email">Электронная почта</string>
+    <string name="auth_hint_password">Пароль</string>
+    <string name="auth_hint_confirm">Повторите пароль</string>
+    <string name="auth_password_helper">Не меньше 6 символов</string>
+    <string name="auth_action_sign_in">Войти</string>
+    <string name="auth_action_register">Создать аккаунт</string>
+    <string name="auth_forgot">Забыли пароль?</string>
+    <string name="auth_reset_title">Сброс пароля</string>
+    <string name="auth_reset_message">Пришлём ссылку, по которой можно задать новый пароль.</string>
+    <string name="auth_reset_send">Отправить</string>
+    <string name="auth_reset_sent_title">Проверьте почту</string>
+    <string name="auth_reset_sent_message">Если аккаунт с почтой %1$s есть, письмо уже отправлено. Не видите его — загляните в папку «Спам».</string>
+    <string name="auth_error_email_empty">Введите почту</string>
+    <string name="auth_error_email_invalid">Проверьте адрес почты</string>
+    <string name="auth_error_password_empty">Введите пароль</string>
+    <string name="auth_error_password_short">В пароле должно быть не меньше 6 символов</string>
+    <string name="auth_error_confirm_empty">Повторите пароль</string>
+    <string name="auth_error_confirm_mismatch">Пароли не совпадают</string>
+    <string name="auth_error_wrong_credentials">Неверная почта или пароль</string>
+    <string name="auth_error_email_taken">Аккаунт с такой почтой уже есть. Войдите или сбросьте пароль.</string>
+    <string name="auth_error_weak_password">Пароль слишком простой, придумайте другой</string>
+    <string name="auth_error_too_many">Слишком много попыток. Подождите несколько минут и попробуйте снова.</string>
+    <string name="auth_error_network">Нет подключения к интернету</string>
+    <string name="auth_error_disabled">Этот аккаунт заблокирован</string>
+    <string name="auth_error_unknown">Не получилось. Попробуйте позже.</string>
+    <string name="verify_title">Подтвердите почту</string>
+    <string name="verify_message">Откройте письмо, отправленное на этот адрес, и нажмите на ссылку в нём. Затем вернитесь сюда. Не видите письма — загляните в папку «Спам».</string>
+    <string name="verify_check">Я подтвердил — проверить</string>
+    <string name="verify_resend">Отправить письмо повторно</string>
+    <string name="verify_resend_wait">Отправить повторно через %1$d с</string>
+    <string name="verify_resent">Письмо отправлено</string>
+    <string name="verify_send_failed">Письмо не отправилось. Попробуйте отправить его повторно.</string>
+    <string name="verify_not_yet">Почта ещё не подтверждена</string>
+    <string name="verify_sign_out">Выйти / сменить почту</string>
+    <string name="account_title">Аккаунт</string>
+    <string name="account_verified">%1$s\nПочта подтверждена</string>
+    <string name="account_not_verified">%1$s\nПочта не подтверждена</string>
+    <string name="account_sign_out">Выйти</string>
+    <string name="account_sign_out_title">Выйти из аккаунта?</string>
+    <string name="account_sign_out_message">Проекты останутся на этом телефоне. Чтобы войти снова, понадобится интернет.</string>
 </resources>

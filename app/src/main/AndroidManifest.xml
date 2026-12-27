@@ -32,6 +32,15 @@
             </intent-filter>
         </activity>
 
+        <!-- ADR-012: sign in / registration and email confirmation, open before the workspace -->
+        <activity
+            android:name=".ui.auth.AuthActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.auth.VerifyEmailActivity"
+            android:exported="false" />
+
         <!-- Screen 2: New project and board selection -->
         <activity
             android:name=".ui.NewProjectActivity"

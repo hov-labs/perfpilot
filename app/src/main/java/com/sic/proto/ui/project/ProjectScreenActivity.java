@@ -39,6 +39,9 @@ public abstract class ProjectScreenActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (isFinishing()) {
+            return;
+        }
         projectId = getIntent().getLongExtra(EXTRA_PROJECT_ID, -1L);
         if (projectId <= 0) {
             Toast.makeText(this, R.string.error_project_not_found, Toast.LENGTH_LONG).show();

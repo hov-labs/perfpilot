@@ -10,6 +10,10 @@
         android:title="@string/notifications_title"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_account"
+        android:title="@string/account_title"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_language"
         android:title="@string/settings_language"
         app:showAsAction="never" />
