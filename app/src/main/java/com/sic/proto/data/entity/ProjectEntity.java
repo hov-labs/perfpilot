@@ -1,6 +1,7 @@
 package com.sic.proto.data.entity;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
@@ -41,6 +42,16 @@ public class ProjectEntity {
 
     @ColumnInfo(name = "updated_at")
     public long updatedAt;
+
+    /** Id of the project in the cloud (UUID), the same on every phone of the account (ADR-013). */
+    @Nullable
+    @ColumnInfo(name = "cloud_id")
+    public String cloudId;
+
+    /** Firebase {@code uid} of the account that owns the project; {@code null} before ADR-013. */
+    @Nullable
+    @ColumnInfo(name = "owner_uid")
+    public String ownerUid;
 
     public ProjectEntity() {
     }

@@ -506,4 +506,13 @@
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_title">Sign out?</string>
     <string name="account_sign_out_message">Your projects stay on this phone. You will need the internet to sign in again.</string>
+
+    <!-- TASK-018: cloud sync -->
+    <string name="menu_sync">Sync now</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_done">Synced · downloaded %1$d, sent %2$d</string>
+    <string name="sync_done_deleted">Synced · downloaded %1$d, sent %2$d, deleted %3$d</string>
+    <string name="sync_partial">Projects that could not be synced: %1$d. The others are up to date.</string>
+    <string name="sync_offline">No connection — local mode</string>
+    <string name="sync_failed">Could not sync. Your projects on this phone are safe.</string>
 </resources>

@@ -33,6 +33,9 @@ public interface ComponentInstanceDao {
     @Query("DELETE FROM component_instances WHERE id = :componentId")
     int deleteComponentById(long componentId);
 
+    @Query("DELETE FROM component_instances WHERE project_id = :projectId")
+    int deleteComponentsByProjectId(long projectId);
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     long insertPin(PinInstanceEntity pin);
 

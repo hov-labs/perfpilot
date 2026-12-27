@@ -7,8 +7,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import com.sic.proto.data.dao.ProjectDao;
 import com.sic.proto.data.db.AppDatabase;
+import com.sic.proto.data.repository.ProtoRepository;
 import com.sic.proto.domain.reminder.Reminder;
 import com.sic.proto.domain.reminder.ReminderPlanner;
 
@@ -23,7 +23,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
 
     private static final String TAG = "ReminderReceiver";
 
-    /** Sends a real reminder about the current projects right now. */
+    /** Sends a real reminder about the current account's projects right now. */
     static void sendTest(@NonNull Context context) {
         context.sendBroadcast(new Intent(context, ReminderReceiver.class).setAction(ACTION_TEST));
     }
@@ -72,9 +72,9 @@ public final class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         ReminderStore store = new ReminderStore(app);
-        ProjectDao projects = AppDatabase.getInstance(app).projectDao();
-        Reminder reminder = ReminderPlanner.plan(projects.getAllProjects(),
-                projects::getProjectWithDetails, store.getLastTipIndex(),
+        ProtoRepository projects = new ProtoRepository(app);
+        Reminder reminder = ReminderPlanner.plan(projects.getAllProjectsSync(),
+                projects::getProjectWithDetailsSync, store.getLastTipIndex(),
                 ReminderNotifier.tipCount(app));
         ReminderNotifier.show(app, reminder);
         if (reminder.kind == Reminder.Kind.TIP) {

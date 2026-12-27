@@ -505,4 +505,13 @@
     <string name="account_sign_out">Выйти</string>
     <string name="account_sign_out_title">Выйти из аккаунта?</string>
     <string name="account_sign_out_message">Проекты останутся на этом телефоне. Чтобы войти снова, понадобится интернет.</string>
+
+    <!-- TASK-018: cloud sync -->
+    <string name="menu_sync">Синхронизировать</string>
+    <string name="sync_running">Синхронизация…</string>
+    <string name="sync_done">Синхронизировано · загружено %1$d, отправлено %2$d</string>
+    <string name="sync_done_deleted">Синхронизировано · загружено %1$d, отправлено %2$d, удалено %3$d</string>
+    <string name="sync_partial">Не удалось синхронизировать проектов: %1$d. Остальные в порядке.</string>
+    <string name="sync_offline">Нет сети — локальный режим</string>
+    <string name="sync_failed">Не удалось синхронизировать. Проекты на телефоне целы.</string>
 </resources>

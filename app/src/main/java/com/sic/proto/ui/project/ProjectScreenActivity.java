@@ -13,6 +13,7 @@ import com.sic.proto.R;
 import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.repository.ProtoRepository;
+import com.sic.proto.data.sync.OpenProjects;
 import com.sic.proto.ui.BaseActivity;
 import com.sic.proto.ui.UiCallback;
 
@@ -27,6 +28,9 @@ public abstract class ProjectScreenActivity extends BaseActivity {
 
     protected ProtoRepository repository;
     protected long projectId;
+
+    /** {@code true} while this screen is counted in {@link OpenProjects}. */
+    private boolean open;
 
     /** Creates an intent that opens {@code screen} for the given project. */
     @NonNull
@@ -49,6 +53,8 @@ public abstract class ProjectScreenActivity extends BaseActivity {
             return;
         }
         repository = new ProtoRepository(getApplicationContext());
+        OpenProjects.open(projectId);
+        open = true;
         setContentView(getLayoutRes());
         setupToolbar(getString(getTitleRes()), true);
         onScreenCreated(savedInstanceState);
@@ -58,6 +64,27 @@ public abstract class ProjectScreenActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         reload();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (isFinishing()) {
+            closeProject(); // before the list of projects resumes and starts a sync
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        closeProject();
+        super.onDestroy();
+    }
+
+    private void closeProject() {
+        if (open) {
+            open = false;
+            OpenProjects.close(projectId);
+        }
     }
 
     /** Re-reads the project with all components, pins and nets, then calls the load hooks. */

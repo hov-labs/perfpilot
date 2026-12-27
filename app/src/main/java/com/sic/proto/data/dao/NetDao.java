@@ -31,6 +31,9 @@ public interface NetDao {
     @Query("DELETE FROM nets WHERE id = :netId")
     int deleteNetById(long netId);
 
+    @Query("DELETE FROM nets WHERE project_id = :projectId")
+    int deleteNetsByProjectId(long projectId);
+
     @Query("SELECT * FROM nets WHERE id = :netId LIMIT 1")
     NetEntity getNetById(long netId);
 

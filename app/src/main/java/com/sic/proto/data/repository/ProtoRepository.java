@@ -30,6 +30,9 @@ import com.sic.proto.data.model.ProjectWithDetails;
 import com.sic.proto.data.model.SchematicImport;
 import com.sic.proto.data.model.TemplateWithPins;
 import com.sic.proto.data.seed.DatabaseSeeder;
+import com.sic.proto.data.sync.CloudProjectSync;
+import com.sic.proto.data.sync.CurrentAccount;
+import com.sic.proto.data.sync.ProjectSyncStore;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -39,8 +42,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Supplier;
 
 /**
  * Facade over Room DAOs providing validated synchronous and asynchronous data access on a
@@ -61,14 +66,21 @@ public class ProtoRepository {
     private final NetDao netDao;
     @NonNull
     private final RouteSegmentDao routeSegmentDao;
+    /** Firebase {@code uid} of the current account, {@code null} without one. */
+    @NonNull
+    private final Supplier<String> account;
+    @Nullable
+    private final ProjectChangeListener changes;
 
     /**
-     * Creates a repository backed by the singleton {@link AppDatabase}.
+     * Creates a repository of the current account's projects backed by the singleton
+     * {@link AppDatabase}. Changes are sent to the cloud in the background (ADR-013).
      *
      * @param context Android context
      */
     public ProtoRepository(@NonNull Context context) {
-        this(AppDatabase.getInstance(context), AppDatabase.DATABASE_EXECUTOR);
+        this(AppDatabase.getInstance(context), AppDatabase.DATABASE_EXECUTOR,
+                CurrentAccount::uid, CloudProjectSync.getInstance(context));
     }
 
     /**
@@ -78,6 +90,11 @@ public class ProtoRepository {
      * @param executor background executor service
      */
     public ProtoRepository(@NonNull AppDatabase database, @NonNull ExecutorService executor) {
+        this(database, executor, () -> null, null);
+    }
+
+    private ProtoRepository(@NonNull AppDatabase database, @NonNull ExecutorService executor,
+            @NonNull Supplier<String> account, @Nullable ProjectChangeListener changes) {
         this(
                 database,
                 executor,
@@ -85,7 +102,9 @@ public class ProtoRepository {
                 database.componentTemplateDao(),
                 database.componentInstanceDao(),
                 database.netDao(),
-                database.routeSegmentDao());
+                database.routeSegmentDao(),
+                account,
+                changes);
     }
 
     /**
@@ -99,6 +118,20 @@ public class ProtoRepository {
             @NonNull ComponentInstanceDao componentDao,
             @NonNull NetDao netDao,
             @NonNull RouteSegmentDao routeSegmentDao) {
+        this(database, executor, projectDao, templateDao, componentDao, netDao, routeSegmentDao,
+                () -> null, null);
+    }
+
+    ProtoRepository(
+            @Nullable AppDatabase database,
+            @NonNull ExecutorService executor,
+            @NonNull ProjectDao projectDao,
+            @NonNull ComponentTemplateDao templateDao,
+            @NonNull ComponentInstanceDao componentDao,
+            @NonNull NetDao netDao,
+            @NonNull RouteSegmentDao routeSegmentDao,
+            @NonNull Supplier<String> account,
+            @Nullable ProjectChangeListener changes) {
         this.database = database;
         this.executor = executor;
         this.projectDao = projectDao;
@@ -106,6 +139,8 @@ public class ProtoRepository {
         this.componentDao = componentDao;
         this.netDao = netDao;
         this.routeSegmentDao = routeSegmentDao;
+        this.account = account;
+        this.changes = changes;
     }
 
     // -------------------------------------------------------------------------
@@ -212,7 +247,13 @@ public class ProtoRepository {
                 gridStepUnits,
                 now,
                 now);
-        return projectDao.insert(project);
+        project.ownerUid = account.get();
+        project.cloudId = UUID.randomUUID().toString();
+        long projectId = projectDao.insert(project);
+        if (changes != null) {
+            changes.onProjectChanged(projectId);
+        }
+        return projectId;
     }
 
     public void createProject(
@@ -226,9 +267,18 @@ public class ProtoRepository {
                 name, boardType, boardWidthUnits, boardHeightUnits, gridStepUnits), callback);
     }
 
+    /**
+     * Projects of the current account; none without one. Projects saved before accounts existed
+     * become its own first.
+     */
     @NonNull
     public List<ProjectEntity> getAllProjectsSync() {
-        List<ProjectEntity> result = projectDao.getAllProjects();
+        String uid = account.get();
+        if (uid == null) {
+            return Collections.emptyList();
+        }
+        ProjectSyncStore.claimUnowned(projectDao, uid);
+        List<ProjectEntity> result = projectDao.getProjectsByOwner(uid);
         return result != null ? result : Collections.emptyList();
     }
 
@@ -236,9 +286,12 @@ public class ProtoRepository {
         runAsync(this::getAllProjectsSync, callback);
     }
 
+    /** {@code null} if there is no such project or it belongs to another account. */
     @Nullable
     public ProjectWithDetails getProjectWithDetailsSync(long projectId) {
-        return projectDao.getProjectWithDetails(projectId);
+        ProjectWithDetails details = projectDao.getProjectWithDetails(projectId);
+        String owner = details != null && details.project != null ? details.project.ownerUid : null;
+        return owner == null || owner.equals(account.get()) ? details : null;
     }
 
     public void getProjectWithDetails(
@@ -247,6 +300,13 @@ public class ProtoRepository {
     }
 
     public int deleteProjectSync(long projectId) {
+        ProjectEntity project = projectDao.getProjectById(projectId);
+        if (changes != null && project != null
+                && project.ownerUid != null && project.cloudId != null) {
+            // Later than the last change even if the clock of this phone is behind.
+            changes.onProjectDeleting(project.ownerUid, project.cloudId,
+                    Math.max(System.currentTimeMillis(), project.updatedAt + 1));
+        }
         return projectDao.deleteById(projectId);
     }
 
@@ -312,7 +372,7 @@ public class ProtoRepository {
                 }
                 componentDao.insertPins(pinInstances);
             }
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
             return componentId;
         });
     }
@@ -402,7 +462,7 @@ public class ProtoRepository {
             component.ratedPowerW = ratedPowerW;
             component.expectedCurrentMa = expectedCurrentMa;
             componentDao.updateComponent(component);
-            projectDao.touchUpdatedAt(component.projectId, System.currentTimeMillis());
+            touch(component.projectId);
         });
     }
 
@@ -430,7 +490,7 @@ public class ProtoRepository {
             }
             int deleted = componentDao.deleteComponentById(componentId);
             routeSegmentDao.deleteSegmentsByProjectId(component.projectId);
-            projectDao.touchUpdatedAt(component.projectId, System.currentTimeMillis());
+            touch(component.projectId);
             return deleted;
         });
     }
@@ -509,7 +569,7 @@ public class ProtoRepository {
             if (geometryChanged) {
                 routeSegmentDao.deleteSegmentsByProjectId(component.projectId);
             }
-            projectDao.touchUpdatedAt(component.projectId, System.currentTimeMillis());
+            touch(component.projectId);
         });
     }
 
@@ -639,7 +699,7 @@ public class ProtoRepository {
             ensureNetNameFree(projectId, trimmedName, 0L);
             long netId = netDao.insertNet(
                     new NetEntity(projectId, trimmedName, netType, expectedCurrentMa));
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
             return netId;
         });
     }
@@ -682,7 +742,7 @@ public class ProtoRepository {
             }
             int deleted = netDao.deleteNetById(netId);
             routeSegmentDao.deleteSegmentsByProjectId(net.projectId);
-            projectDao.touchUpdatedAt(net.projectId, System.currentTimeMillis());
+            touch(net.projectId);
             return deleted;
         });
     }
@@ -710,7 +770,7 @@ public class ProtoRepository {
             net.netType = netType;
             net.expectedCurrentMa = expectedCurrentMa;
             netDao.updateNet(net);
-            projectDao.touchUpdatedAt(net.projectId, System.currentTimeMillis());
+            touch(net.projectId);
         });
     }
 
@@ -747,7 +807,7 @@ public class ProtoRepository {
                 componentDao.assignPinToNet(pinId, netId);
             }
             routeSegmentDao.deleteSegmentsByProjectId(current.net.projectId);
-            projectDao.touchUpdatedAt(current.net.projectId, System.currentTimeMillis());
+            touch(current.net.projectId);
         });
     }
 
@@ -843,7 +903,7 @@ public class ProtoRepository {
                     componentDao.assignPinToNet(pinId, netId);
                 }
             }
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
             return new SchematicImport.Result(
                     schematic.parts.size(), schematic.nets.size(), renamed);
         });
@@ -888,7 +948,7 @@ public class ProtoRepository {
             if (segments != null && !segments.isEmpty()) {
                 routeSegmentDao.insertSegments(segments);
             }
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
         });
     }
 
@@ -917,7 +977,7 @@ public class ProtoRepository {
             if (component.isAssembled != assembled) {
                 component.isAssembled = assembled;
                 componentDao.updateComponent(component);
-                projectDao.touchUpdatedAt(component.projectId, System.currentTimeMillis());
+                touch(component.projectId);
             }
         });
     }
@@ -939,7 +999,7 @@ public class ProtoRepository {
                     routeSegmentDao.setSegmentCompleted(id, completed);
                 }
             }
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
         });
     }
 
@@ -969,7 +1029,7 @@ public class ProtoRepository {
                     routeSegmentDao.setSegmentCompleted(s.id, false);
                 }
             }
-            projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+            touch(projectId);
         });
     }
 
@@ -983,6 +1043,14 @@ public class ProtoRepository {
     // -------------------------------------------------------------------------
     // Internal async helper
     // -------------------------------------------------------------------------
+
+    /** Marks the project as changed and lets the cloud know. */
+    private void touch(long projectId) {
+        projectDao.touchUpdatedAt(projectId, System.currentTimeMillis());
+        if (changes != null) {
+            changes.onProjectChanged(projectId);
+        }
+    }
 
     private void runInTransaction(@NonNull Runnable body) {
         if (database != null) {

@@ -7,6 +7,7 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.sic.proto.data.dao.ComponentInstanceDao;
@@ -40,13 +41,22 @@ import java.util.concurrent.Executors;
                 PinInstanceEntity.class,
                 RouteSegmentEntity.class
         },
-        version = 2,
+        version = 3,
         exportSchema = true
 )
 @TypeConverters({BoardConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
     private static final String DATABASE_NAME = "proto_board_layout.db";
     private static final int NUMBER_OF_THREADS = 4;
+
+    /** v3 (ADR-013): cloud id and owner account of a project. Existing projects stay. */
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE projects ADD COLUMN cloud_id TEXT");
+            db.execSQL("ALTER TABLE projects ADD COLUMN owner_uid TEXT");
+        }
+    };
 
     /** Shared background executor for asynchronous Room reads and writes. */
     public static final ExecutorService DATABASE_EXECUTOR =
@@ -81,8 +91,10 @@ public abstract class AppDatabase extends RoomDatabase {
                                     appContext,
                                     AppDatabase.class,
                                     DATABASE_NAME)
-                            // TODO: убрать fallbackToDestructiveMigration перед релизом и добавить явные Migration.
-                            .fallbackToDestructiveMigration(true)
+                            .addMigrations(MIGRATION_2_3)
+                            // Only the early test schema v1 may be recreated. From v2 on a
+                            // missing migration is an error, never a reason to erase projects.
+                            .fallbackToDestructiveMigrationFrom(true, 1)
                             .addCallback(new RoomDatabase.Callback() {
                                 @Override
                                 public void onCreate(@NonNull SupportSQLiteDatabase db) {

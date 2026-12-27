@@ -15,9 +15,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.sic.proto.R;
 import com.sic.proto.data.entity.ProjectEntity;
 import com.sic.proto.data.repository.ProtoRepository;
+import com.sic.proto.data.sync.CloudProjectSync;
+import com.sic.proto.data.sync.SyncReport;
 import com.sic.proto.ui.ai.AiSettingsDialog;
 import com.sic.proto.ui.auth.AccountDialog;
 import com.sic.proto.ui.project.ProjectScreenActivity;
@@ -27,8 +30,8 @@ import com.sic.proto.ui.reminder.NotificationSettingsDialog;
 import java.util.Locale;
 
 /**
- * Screen 1 — "My projects": list of saved projects, create / open / delete, account, language
- * and notification settings.
+ * Screen 1 — "My projects": list of saved projects, create / open / delete, cloud sync,
+ * account, language and notification settings.
  */
 public class MainActivity extends BaseActivity implements ProjectsAdapter.Listener {
 
@@ -67,6 +70,45 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
     protected void onResume() {
         super.onResume();
         loadProjects();
+        CloudProjectSync.getInstance(this).syncIfDue(UiCallback.of(this, report -> {
+            if (report.changedPhone()) {
+                loadProjects();
+            }
+        }, error -> { }));
+    }
+
+    /** "Sync now" from the menu, with a short report. */
+    private void syncNow() {
+        showMessage(getString(R.string.sync_running), Snackbar.LENGTH_INDEFINITE);
+        CloudProjectSync.getInstance(this).syncNow(UiCallback.of(this, report -> {
+            if (report.changedPhone()) {
+                loadProjects();
+            }
+            showMessage(describe(report), Snackbar.LENGTH_LONG);
+        }, error -> { }));
+    }
+
+    @NonNull
+    private String describe(@NonNull SyncReport report) {
+        if (report.status == SyncReport.Status.OFFLINE) {
+            return getString(R.string.sync_offline);
+        }
+        if (report.status == SyncReport.Status.ERROR) {
+            return getString(R.string.sync_failed);
+        }
+        if (report.failed > 0) {
+            return getString(R.string.sync_partial, report.failed);
+        }
+        return report.deleted > 0
+                ? getString(R.string.sync_done_deleted,
+                        report.downloaded, report.uploaded, report.deleted)
+                : getString(R.string.sync_done, report.downloaded, report.uploaded);
+    }
+
+    private void showMessage(@NonNull String text, int duration) {
+        Snackbar.make(findViewById(R.id.root), text, duration)
+                .setAnchorView(R.id.fab_new_project)
+                .show();
     }
 
     private void loadProjects() {
@@ -107,6 +149,10 @@ public class MainActivity extends BaseActivity implements ProjectsAdapter.Listen
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_sync) {
+            syncNow();
+            return true;
+        }
         if (item.getItemId() == R.id.action_language) {
             showLanguageDialog();
             return true;

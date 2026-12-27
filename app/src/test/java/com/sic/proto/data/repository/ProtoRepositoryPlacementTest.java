@@ -223,8 +223,23 @@ public class ProtoRepositoryPlacementTest {
         }
 
         @Override
-        public List<ProjectEntity> getAllProjects() {
-            return new ArrayList<>(projects.values());
+        public List<ProjectEntity> getProjectsByOwner(String ownerUid) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public ProjectEntity getProjectByCloudId(String ownerUid, String cloudId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Long> getUnownedProjectIds() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int claimProject(long projectId, String ownerUid, String cloudId) {
+            throw new UnsupportedOperationException();
         }
 
         @Override
@@ -275,6 +290,11 @@ public class ProtoRepositoryPlacementTest {
 
         @Override
         public int deleteComponentById(long componentId) {
+            return 0;
+        }
+
+        @Override
+        public int deleteComponentsByProjectId(long projectId) {
             return 0;
         }
 
@@ -358,6 +378,7 @@ public class ProtoRepositoryPlacementTest {
         @Override public int updateNet(NetEntity net) { return 0; }
         @Override public int deleteNet(NetEntity net) { return 0; }
         @Override public int deleteNetById(long netId) { return 0; }
+        @Override public int deleteNetsByProjectId(long projectId) { return 0; }
         @Override public NetEntity getNetById(long netId) { return null; }
         @Override public List<NetEntity> getNetsByProjectId(long projectId) { return Collections.emptyList(); }
         @Override public NetWithPins getNetWithPinsById(long netId) { return null; }

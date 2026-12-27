@@ -62,6 +62,7 @@ dependencies {
     implementation libs.material
     implementation platform(libs.firebase.bom)
     implementation libs.firebase.auth
+    implementation libs.firebase.firestore
     implementation libs.room.runtime
     annotationProcessor libs.room.compiler
     testImplementation libs.junit
