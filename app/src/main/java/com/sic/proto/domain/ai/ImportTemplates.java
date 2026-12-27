@@ -68,6 +68,17 @@ public final class ImportTemplates {
             Pattern.compile("(^|[_\\- ])IR([_\\- ]?(TX|LED|EMITTER)|[_\\- ]|$)|INFRARED|IRLED");
     private static final Pattern LDR = Pattern.compile("LDR|PHOTO[_\\- ]?RES|GL55\\d\\d");
     private static final Pattern TRIMMER = Pattern.compile("POT|TRIM|RM[_\\- ]?065|RHEOSTAT");
+    private static final Pattern RELAY = Pattern.compile("RELAY|(^|[_\\- ])(SRD|RLY)([_\\- ]|$)");
+    private static final Pattern BUZZER = Pattern.compile("BUZZER|BEEPER|PIEZO");
+    private static final Pattern CRYSTAL =
+            Pattern.compile("CRYSTAL|XTAL|QUARTZ|HC[_\\- ]?49|RESONATOR");
+    private static final Pattern SEVEN_SEGMENT =
+            Pattern.compile("(7|SEVEN)[_\\- ]?SEG|DISPLAY");
+    private static final Pattern OTHER_SCREEN = Pattern.compile("LCD|OLED|TFT|LIQUID");
+    private static final Pattern SLIDE_SWITCH = Pattern.compile("SLIDE|SPDT|TOGGLE");
+    private static final Pattern SWITCH = Pattern.compile(
+            "BUTTON|SWITCH|PUSH|TACTILE|(^|[_\\- ])(SW|BTN|TACT)([_\\- ]|\\d|$)");
+    private static final Pattern ATMEGA = Pattern.compile("ATMEGA");
     private static final Pattern IC = Pattern.compile("DIP|SOIC|SOP|(^|[_\\- ])IC([_\\- ]|$)");
     private static final Pattern CONNECTOR = Pattern.compile("CONN|HEADER|PLS|TERMINAL|JACK");
     private static final Pattern ELECTROLYTIC = Pattern.compile("ELEC|ELKO|POLAR|TANT");
@@ -133,11 +144,29 @@ public final class ImportTemplates {
         if (ZENER.matcher(code).find()) {
             return get(BuiltInTemplates.CODE_DIODE_ZENER_DO41);
         }
+        if (RELAY.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_RELAY_SRD_5PIN);
+        }
+        if (BUZZER.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM);
+        }
+        if (OTHER_SCREEN.matcher(code).find()) {
+            return byPins(maxPin); // An LCD or OLED module is plugged into a header.
+        }
+        if (SEVEN_SEGMENT.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT);
+        }
+        if (CRYSTAL.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_CRYSTAL_HC49S);
+        }
         if (code.contains("LED")) {
             return get(BuiltInTemplates.CODE_LED_5MM_100MIL);
         }
         if (CONNECTOR.matcher(code).find()) {
             return connector(Math.max(maxPin, packagePins(code, 4)), code.contains("TERMINAL"));
+        }
+        if (ATMEGA.matcher(code).find()) {
+            return dip(Math.max(maxPin, 28));
         }
         if (IC.matcher(code).find()) {
             return dip(Math.max(maxPin, packagePins(code, 64)));
@@ -150,6 +179,13 @@ public final class ImportTemplates {
         }
         if (DIODE.matcher(code).find()) {
             return get(BuiltInTemplates.CODE_DIODE_DO41_400MIL);
+        }
+        // After transistors, regulators and diodes: those are also called "switching".
+        if (SLIDE_SWITCH.matcher(code).find()) {
+            return get(BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT);
+        }
+        if (SWITCH.matcher(code).find()) {
+            return switchFor(maxPin);
         }
         if (ELECTROLYTIC.matcher(code).find()) {
             return get(BuiltInTemplates.CODE_CAP_ELEC_100MIL);
@@ -200,9 +236,37 @@ public final class ImportTemplates {
             case "DA":
             case "DD":
                 return maxPin == 3 ? get(BuiltInTemplates.CODE_REGULATOR_TO220) : dip(maxPin);
+            case "SW":
+            case "S":
+            case "SA":
+            case "SB":
+            case "BTN":
+                return switchFor(maxPin);
+            case "BZ":
+            case "BUZ":
+            case "LS":
+                return get(BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM);
+            case "DISP":
+            case "DS":
+            case "HG":
+                return get(BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT);
+            case "K":
+            case "RLY":
+                return get(BuiltInTemplates.CODE_RELAY_SRD_5PIN);
+            case "Y":
+            case "XTAL":
+            case "ZQ":
+                return get(BuiltInTemplates.CODE_CRYSTAL_HC49S);
             default:
                 return null;
         }
+    }
+
+    /** Three used pins are a changeover switch, anything else a button. */
+    @NonNull
+    private static Info switchFor(int maxPin) {
+        return get(maxPin == 3 ? BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT
+                : BuiltInTemplates.CODE_SWITCH_TACTILE_6MM);
     }
 
     /** Anything else is wired through a header with that many pins (or the nearest DIP). */
@@ -220,7 +284,8 @@ public final class ImportTemplates {
             return get(BuiltInTemplates.CODE_CONN_PLS_4);
         }
         if (pins == 3) {
-            return get(BuiltInTemplates.CODE_CONN_PLS_3);
+            return get(terminal ? BuiltInTemplates.CODE_CONN_TERMINAL_3P_508
+                    : BuiltInTemplates.CODE_CONN_PLS_3);
         }
         return get(terminal ? BuiltInTemplates.CODE_CONN_TERMINAL_2P_508
                 : BuiltInTemplates.CODE_CONN_PLS_2);
@@ -230,7 +295,8 @@ public final class ImportTemplates {
     private static Info dip(int pins) {
         return get(pins <= 8 ? BuiltInTemplates.CODE_IC_DIP_8
                 : pins <= 14 ? BuiltInTemplates.CODE_IC_DIP_14
-                : BuiltInTemplates.CODE_IC_DIP_16);
+                : pins <= 16 ? BuiltInTemplates.CODE_IC_DIP_16
+                : BuiltInTemplates.CODE_IC_DIP_28);
     }
 
     /** The last number of the code that looks like a pin count ({@code SOIC-14 -> 14}). */

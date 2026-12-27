@@ -212,6 +212,8 @@ public class PartsLibraryActivity extends ProjectScreenActivity {
                 categoryFilter = EnumSet.of(ComponentCategory.IC);
             } else if (id == R.id.filter_connectors) {
                 categoryFilter = EnumSet.of(ComponentCategory.CONNECTOR);
+            } else if (id == R.id.filter_other) {
+                categoryFilter = EnumSet.of(ComponentCategory.OTHER);
             } else {
                 categoryFilter = null;
             }

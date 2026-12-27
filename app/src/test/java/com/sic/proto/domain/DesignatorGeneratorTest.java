@@ -43,6 +43,19 @@ public class DesignatorGeneratorTest {
         assertEquals("D4", nextFor(BuiltInTemplates.CODE_DIODE_DO41_400MIL, used));
     }
 
+    @Test
+    public void popularPartsHaveCustomaryPrefixes() {
+        List<String> used = Arrays.asList("SW1", "K2", "J3", "U4", "D9", "X5");
+        assertEquals("SW2", nextFor(BuiltInTemplates.CODE_SWITCH_TACTILE_6MM, used));
+        assertEquals("SW2", nextFor(BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT, used));
+        assertEquals("BZ1", nextFor(BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM, used));
+        assertEquals("DISP1", nextFor(BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT, used));
+        assertEquals("K3", nextFor(BuiltInTemplates.CODE_RELAY_SRD_5PIN, used));
+        assertEquals("J4", nextFor(BuiltInTemplates.CODE_CONN_TERMINAL_3P_508, used));
+        assertEquals("U5", nextFor(BuiltInTemplates.CODE_IC_DIP_28, used));
+        assertEquals("Y1", nextFor(BuiltInTemplates.CODE_CRYSTAL_HC49S, used));
+    }
+
     private static String nextFor(String code, List<String> used) {
         for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
             if (spec.template.code.equals(code)) {

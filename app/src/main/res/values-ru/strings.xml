@@ -141,6 +141,7 @@
     <string name="filter_transistors">Транзисторы</string>
     <string name="filter_ics">Микросхемы</string>
     <string name="filter_connectors">Разъёмы</string>
+    <string name="filter_other">Прочее</string>
     <string name="components_empty">В проекте пока нет деталей. Добавьте их из библиотеки.</string>
     <string name="dialog_add_part_title">Добавить деталь</string>
     <string name="dialog_edit_part_title">Изменить деталь</string>

@@ -300,10 +300,12 @@ public class Board3DSceneBuilderTest {
         float tipY = HALF_T - 2.0f;
         for (String code : new String[] {"IC_DIP_8", "RES_AXIAL_400MIL",
                 "POT_TRIMPOT_RM065", "LDR_5MM_100MIL", "DIODE_ZENER_DO41", "LED_IR_TX_5MM",
-                "PHOTODIODE_IR_RX_5MM"}) {
+                "PHOTODIODE_IR_RX_5MM", "SWITCH_TACTILE_6MM", "SWITCH_SLIDE_SPDT",
+                "BUZZER_ACTIVE_12MM", "DISPLAY_7SEG_1DIGIT", "RELAY_SRD_5PIN",
+                "CONN_TERMINAL_3P_508", "IC_DIP_28", "CRYSTAL_HC49S"}) {
             for (int rot : new int[] {0, 90, 180, 270}) {
                 ProjectWithDetails d = project(BoardType.BROWN_PERFBOARD);
-                int ax = 12 * STEP;
+                int ax = (rot == 90 ? 20 : 12) * STEP; // Room for a DIP-28 turned to the left.
                 int ay = 15 * STEP;
                 ComponentWithPins cwp = addBuiltIn(d, code, ax, ay, rot);
                 Board3DScene s = Board3DSceneBuilder.build(d, MODELS);
@@ -336,7 +338,7 @@ public class Board3DSceneBuilderTest {
         for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
             for (int rot : new int[] {0, 90, 180, 270}) {
                 ProjectWithDetails d = project(BoardType.GREEN_PERFBOARD);
-                addBuiltIn(d, spec.template.code, 13 * STEP, 17 * STEP, rot);
+                addBuiltIn(d, spec.template.code, (rot == 90 ? 20 : 13) * STEP, 17 * STEP, rot);
                 Board3DScene s = Board3DSceneBuilder.build(d, MODELS);
                 assertEquals(spec.template.code + " @" + rot, 1, s.modelPartCount);
                 assertSane(s, 70f, 90f);

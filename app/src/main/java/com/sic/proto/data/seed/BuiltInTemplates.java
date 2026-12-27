@@ -9,6 +9,7 @@ import com.sic.proto.data.model.ComponentCategory;
 import com.sic.proto.data.model.PinRole;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -42,6 +43,14 @@ public final class BuiltInTemplates {
     public static final String CODE_DIODE_ZENER_DO41 = "DIODE_ZENER_DO41";
     public static final String CODE_LED_IR_TX_5MM = "LED_IR_TX_5MM";
     public static final String CODE_PHOTODIODE_IR_RX_5MM = "PHOTODIODE_IR_RX_5MM";
+    public static final String CODE_SWITCH_TACTILE_6MM = "SWITCH_TACTILE_6MM";
+    public static final String CODE_SWITCH_SLIDE_SPDT = "SWITCH_SLIDE_SPDT";
+    public static final String CODE_BUZZER_ACTIVE_12MM = "BUZZER_ACTIVE_12MM";
+    public static final String CODE_DISPLAY_7SEG_1DIGIT = "DISPLAY_7SEG_1DIGIT";
+    public static final String CODE_RELAY_SRD_5PIN = "RELAY_SRD_5PIN";
+    public static final String CODE_CONN_TERMINAL_3P_508 = "CONN_TERMINAL_3P_508";
+    public static final String CODE_IC_DIP_28 = "IC_DIP_28";
+    public static final String CODE_CRYSTAL_HC49S = "CRYSTAL_HC49S";
 
     private static final int STEP = BoardGeometry.DEFAULT_GRID_STEP_UNITS; // 254 (2.54 mm)
 
@@ -248,7 +257,111 @@ public final class BuiltInTemplates {
                 "A", 0, 0, PinRole.ANODE,
                 "K", STEP, 0, PinRole.CATHODE));
 
+        // 22. Tactile button 6x6mm; inside, 1-2 are one contact and 3-4 the other
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_SWITCH_TACTILE_6MM,
+                        "Tactile Button 6×6mm (4-pin)",
+                        ComponentCategory.OTHER,
+                        3 * STEP, 2 * STEP, 500,
+                        false, false, 12.0, 0.0),
+                Arrays.asList(
+                        pin(1, "1", 0, 0, PinRole.PASSIVE),
+                        pin(2, "2", 3 * STEP, 0, PinRole.PASSIVE),
+                        pin(3, "3", 0, 2 * STEP, PinRole.PASSIVE),
+                        pin(4, "4", 3 * STEP, 2 * STEP, PinRole.PASSIVE))));
+
+        // 23. Slide switch SPDT: the common contact is in the middle
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_SWITCH_SLIDE_SPDT,
+                        "Slide Switch SPDT (3-pin)",
+                        ComponentCategory.OTHER,
+                        3 * STEP, 2 * STEP, 750,
+                        false, false, 50.0, 0.0),
+                Arrays.asList(
+                        pin(1, "1", 0, 0, PinRole.PASSIVE),
+                        pin(2, "COM", STEP, 0, PinRole.SIGNAL),
+                        pin(3, "3", 2 * STEP, 0, PinRole.PASSIVE))));
+
+        // 24. Active buzzer 12mm, 300 mil pitch, polarized
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_BUZZER_ACTIVE_12MM,
+                        "Active Buzzer 12mm",
+                        ComponentCategory.OTHER,
+                        5 * STEP, 5 * STEP, 950,
+                        true, false, 12.0, 0.2),
+                "+", 0, 0, PinRole.POWER_POS,
+                "-", 3 * STEP, 0, PinRole.POWER_NEG));
+
+        // 25. 7-segment display: pins 1-5 along one edge, 6-10 back along the other
+        List<TemplatePinEntity> displayPins = new ArrayList<>(10);
+        for (int i = 0; i < 5; i++) {
+            displayPins.add(pin(i + 1, String.valueOf(i + 1), i * STEP, 0, PinRole.SIGNAL));
+        }
+        for (int i = 0; i < 5; i++) {
+            displayPins.add(pin(i + 6, String.valueOf(i + 6), (4 - i) * STEP, 6 * STEP,
+                    PinRole.SIGNAL));
+        }
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_DISPLAY_7SEG_1DIGIT,
+                        "7-Segment Display 1-Digit (10-pin)",
+                        ComponentCategory.OTHER,
+                        5 * STEP, 7 * STEP, 800,
+                        true, false, 5.0, 0.2),
+                displayPins));
+
+        // 26. Relay SRD: coil 1-2 and common contact on one side, NO / NC on the other
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_RELAY_SRD_5PIN,
+                        "Relay 5V/12V SRD (5-pin)",
+                        ComponentCategory.OTHER,
+                        6 * STEP, 7 * STEP, 1550,
+                        false, false, 250.0, 0.45),
+                Arrays.asList(
+                        pin(1, "COIL1", 0, 0, PinRole.PASSIVE),
+                        pin(2, "COIL2", 0, 5 * STEP, PinRole.PASSIVE),
+                        pin(3, "COM", 0, 2 * STEP, PinRole.SIGNAL),
+                        pin(4, "NO", 5 * STEP, 0, PinRole.SIGNAL),
+                        pin(5, "NC", 5 * STEP, 5 * STEP, PinRole.SIGNAL))));
+
+        // 27. Screw terminal block, 3 pins, 5.08mm pitch
+        specs.add(new TemplateSpec(
+                new ComponentTemplateEntity(
+                        CODE_CONN_TERMINAL_3P_508,
+                        "Screw Terminal 3-Pin (5.08mm)",
+                        ComponentCategory.CONNECTOR,
+                        6 * STEP, 3 * STEP, 1000,
+                        false, false, 300.0, 0.0),
+                Arrays.asList(
+                        pin(1, "1", 0, 0, PinRole.SIGNAL),
+                        pin(2, "2", 2 * STEP, 0, PinRole.SIGNAL),
+                        pin(3, "3", 4 * STEP, 0, PinRole.SIGNAL))));
+
+        // 28. DIP-28 narrow (300 mil), the ATmega328P package
+        specs.add(dipIc(CODE_IC_DIP_28, "IC DIP-28 Narrow (ATmega328P)", 28, 480, 5.5));
+
+        // 29. Crystal HC-49S, 200 mil pitch, non-polarized
+        specs.add(twoPin(
+                new ComponentTemplateEntity(
+                        CODE_CRYSTAL_HC49S,
+                        "Crystal Oscillator HC-49S (2-pin)",
+                        ComponentCategory.OTHER,
+                        4 * STEP, 2 * STEP, 380,
+                        false, false, 12.0, 0.0),
+                "1", 0, 0, PinRole.PASSIVE,
+                "2", 2 * STEP, 0, PinRole.PASSIVE));
+
         return Collections.unmodifiableList(specs);
+    }
+
+    @NonNull
+    private static TemplatePinEntity pin(
+            int number, @NonNull String name, int dx, int dy, @NonNull PinRole role) {
+        return new TemplatePinEntity(0L, number, name, dx, dy, role);
     }
 
     @NonNull
@@ -274,6 +387,12 @@ public final class BuiltInTemplates {
     @NonNull
     private static TemplateSpec dipIc(
             @NonNull String code, @NonNull String name, int totalPins) {
+        return dipIc(code, name, totalPins, 500, 16.0);
+    }
+
+    @NonNull
+    private static TemplateSpec dipIc(@NonNull String code, @NonNull String name, int totalPins,
+            int bodyHeightUnits, double maxVoltageV) {
         int pinsPerSide = totalPins / 2;
         int rowSpacing = 3 * STEP; // 300 mil = 762 units
         ComponentTemplateEntity template = new ComponentTemplateEntity(
@@ -282,10 +401,10 @@ public final class BuiltInTemplates {
                 ComponentCategory.IC,
                 rowSpacing,
                 pinsPerSide * STEP,
-                500,
+                bodyHeightUnits,
                 true,
                 false,
-                16.0,
+                maxVoltageV,
                 0.5);
 
         List<TemplatePinEntity> pins = new ArrayList<>(totalPins);

@@ -195,6 +195,60 @@ public class SchematicImportParserTest {
     }
 
     @Test
+    public void recognizesSynonymsOfPopularParts() {
+        Object[][] cases = {
+                // raw code, designator, highest used pin, expected
+                {"BUTTON", "X1", 2, BuiltInTemplates.CODE_SWITCH_TACTILE_6MM},
+                {"PUSH_BUTTON", "S1", 4, BuiltInTemplates.CODE_SWITCH_TACTILE_6MM},
+                {"SW", "X1", 2, BuiltInTemplates.CODE_SWITCH_TACTILE_6MM},
+                {"", "SW1", 2, BuiltInTemplates.CODE_SWITCH_TACTILE_6MM},
+                {"", "SW1", 3, BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT},
+                {"SLIDE_SWITCH", "SW2", 2, BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT},
+                {"SW_SPDT", "SW2", 3, BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT},
+                {"BUZZER", "X1", 2, BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM},
+                {"??", "BZ1", 2, BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM},
+                {"7SEG", "X1", 10, BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT},
+                {"LED_DISPLAY_7-SEGMENT", "X1", 8, BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT},
+                {"DISPLAY", "DS1", 10, BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT},
+                {"OLED_DISPLAY_I2C", "DS1", 4, BuiltInTemplates.CODE_CONN_PLS_4},
+                {"RELAY", "X1", 5, BuiltInTemplates.CODE_RELAY_SRD_5PIN},
+                {"RELAY_SPDT", "K1", 5, BuiltInTemplates.CODE_RELAY_SRD_5PIN},
+                {"SRD-05VDC", "X1", 5, BuiltInTemplates.CODE_RELAY_SRD_5PIN},
+                {"", "K1", 5, BuiltInTemplates.CODE_RELAY_SRD_5PIN},
+                {"CRYSTAL", "X1", 2, BuiltInTemplates.CODE_CRYSTAL_HC49S},
+                {"XTAL_16MHZ", "X1", 2, BuiltInTemplates.CODE_CRYSTAL_HC49S},
+                {"", "Y1", 2, BuiltInTemplates.CODE_CRYSTAL_HC49S},
+                {"ATMEGA328", "U1", 0, BuiltInTemplates.CODE_IC_DIP_28},
+                {"ATMEGA328P-PU", "U1", 28, BuiltInTemplates.CODE_IC_DIP_28},
+                {"DIP28", "U1", 5, BuiltInTemplates.CODE_IC_DIP_28},
+                {"", "U1", 20, BuiltInTemplates.CODE_IC_DIP_28},
+                {"TERMINAL_3P", "J1", 2, BuiltInTemplates.CODE_CONN_TERMINAL_3P_508},
+                {"SCREW_TERMINAL", "J1", 3, BuiltInTemplates.CODE_CONN_TERMINAL_3P_508},
+                // Words that only look like a switch or a new part.
+                {"SWITCHING_DIODE", "D1", 2, BuiltInTemplates.CODE_DIODE_DO41_400MIL},
+                {"TRANSISTOR_SWITCH", "Q1", 3, BuiltInTemplates.CODE_TRANSISTOR_TO92},
+                {"SWITCHING_REGULATOR", "U1", 3, BuiltInTemplates.CODE_REGULATOR_TO220},
+                {"DIP_SWITCH_4", "X1", 8, BuiltInTemplates.CODE_IC_DIP_8},
+        };
+        for (Object[] c : cases) {
+            assertEquals(c[0] + " " + c[1], c[3],
+                    ImportTemplates.nearest((String) c[0], (String) c[1], (Integer) c[2]).code);
+        }
+    }
+
+    @Test
+    public void twoPinButtonIsWiredAcrossItsContacts() throws Exception {
+        // Pins 1 and 2 of the real button are joined inside: 1-2 would be always pressed.
+        ImportedSchematic s = parse(part("SW1", "BUTTON") + "," + part("SW2", "SWITCH_TACTILE_6MM")
+                + "," + part("K1", "RELAY"), net("A", "SW1:1", "SW2:1", "K1:COM") + ","
+                + net("B", "SW1:2", "SW2:2", "K1:NO") + "," + net("C", "SW2:3", "K1:coil2"));
+        assertEquals(Arrays.asList("SW1:1", "SW2:1", "K1:3"), pins(s, 0));
+        assertEquals("SW2 already uses its other contact",
+                Arrays.asList("SW1:3", "SW2:2", "K1:4"), pins(s, 1));
+        assertEquals(Arrays.asList("SW2:3", "K1:2"), pins(s, 2));
+    }
+
+    @Test
     public void readsEveryBuiltInTemplateAndTheWiperByName() throws Exception {
         List<BuiltInTemplates.TemplateSpec> all = BuiltInTemplates.createAll();
         StringBuilder components = new StringBuilder();
@@ -223,7 +277,7 @@ public class SchematicImportParserTest {
             for (int maxPin : new int[] {0, 1, 2, 3, 4, 5, 9, 16, 40}) {
                 ImportTemplates.Info t = ImportTemplates.nearest(raw, "Z1", maxPin);
                 assertTrue(codes.contains(t.code));
-                assertTrue(raw + " " + maxPin, t.pinCount() >= Math.min(maxPin, 16));
+                assertTrue(raw + " " + maxPin, t.pinCount() >= Math.min(maxPin, 28));
             }
         }
     }

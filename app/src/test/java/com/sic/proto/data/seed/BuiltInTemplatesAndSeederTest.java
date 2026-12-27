@@ -38,6 +38,13 @@ public class BuiltInTemplatesAndSeederTest {
             BuiltInTemplates.CODE_DIODE_ZENER_DO41, BuiltInTemplates.CODE_LED_IR_TX_5MM,
             BuiltInTemplates.CODE_PHOTODIODE_IR_RX_5MM));
 
+    /** Parts added in TASK-015. */
+    private static final Set<String> PACK_2 = new HashSet<>(Arrays.asList(
+            BuiltInTemplates.CODE_SWITCH_TACTILE_6MM, BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT,
+            BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM, BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT,
+            BuiltInTemplates.CODE_RELAY_SRD_5PIN, BuiltInTemplates.CODE_CONN_TERMINAL_3P_508,
+            BuiltInTemplates.CODE_IC_DIP_28, BuiltInTemplates.CODE_CRYSTAL_HC49S));
+
     @Test
     public void builtInTemplates_haveUniqueCodesAndGridAlignedPins() {
         List<BuiltInTemplates.TemplateSpec> specs = BuiltInTemplates.createAll();
@@ -90,7 +97,8 @@ public class BuiltInTemplatesAndSeederTest {
         assertTrue(seenCodes.contains(BuiltInTemplates.CODE_CONN_TERMINAL_2P_254));
         assertTrue(seenCodes.contains(BuiltInTemplates.CODE_CONN_TERMINAL_2P_508));
         assertTrue(seenCodes.containsAll(NEW_CODES));
-        assertEquals(21, specs.size());
+        assertTrue(seenCodes.containsAll(PACK_2));
+        assertEquals(29, specs.size());
     }
 
     @Test
@@ -112,6 +120,49 @@ public class BuiltInTemplatesAndSeederTest {
                 {{1, "A", 0, 0, PinRole.ANODE}, {2, "K", 254, 0, PinRole.CATHODE}},
                 {{1, "A", 0, 0, PinRole.ANODE}, {2, "K", 254, 0, PinRole.CATHODE}},
         };
+        assertSpecs(expected, pins);
+    }
+
+    @Test
+    public void popularParts_matchTheirSpecification() {
+        ComponentCategory other = ComponentCategory.OTHER;
+        Object[][] expected = {
+                {"SWITCH_TACTILE_6MM", other, false, 762, 508, 500, 12.0, 0.0},
+                {"SWITCH_SLIDE_SPDT", other, false, 762, 508, 750, 50.0, 0.0},
+                {"BUZZER_ACTIVE_12MM", other, true, 1270, 1270, 950, 12.0, 0.2},
+                {"DISPLAY_7SEG_1DIGIT", other, true, 1270, 1778, 800, 5.0, 0.2},
+                {"RELAY_SRD_5PIN", other, false, 1524, 1778, 1550, 250.0, 0.45},
+                {"CONN_TERMINAL_3P_508", ComponentCategory.CONNECTOR, false, 1524, 762, 1000,
+                        300.0, 0.0},
+                {"IC_DIP_28", ComponentCategory.IC, true, 762, 3556, 480, 5.5, 0.5},
+                {"CRYSTAL_HC49S", other, false, 1016, 508, 380, 12.0, 0.0},
+        };
+        PinRole pas = PinRole.PASSIVE;
+        PinRole sig = PinRole.SIGNAL;
+        Object[][] dip28 = new Object[28][];
+        for (int i = 0; i < 14; i++) {
+            dip28[i] = new Object[] {i + 1, String.valueOf(i + 1), 0, i * 254, sig};
+            dip28[27 - i] = new Object[] {28 - i, String.valueOf(28 - i), 762, i * 254, sig};
+        }
+        Object[][][] pins = {
+                {{1, "1", 0, 0, pas}, {2, "2", 762, 0, pas}, {3, "3", 0, 508, pas},
+                        {4, "4", 762, 508, pas}},
+                {{1, "1", 0, 0, pas}, {2, "COM", 254, 0, sig}, {3, "3", 508, 0, pas}},
+                {{1, "+", 0, 0, PinRole.POWER_POS}, {2, "-", 762, 0, PinRole.POWER_NEG}},
+                {{1, "1", 0, 0, sig}, {2, "2", 254, 0, sig}, {3, "3", 508, 0, sig},
+                        {4, "4", 762, 0, sig}, {5, "5", 1016, 0, sig}, {6, "6", 1016, 1524, sig},
+                        {7, "7", 762, 1524, sig}, {8, "8", 508, 1524, sig},
+                        {9, "9", 254, 1524, sig}, {10, "10", 0, 1524, sig}},
+                {{1, "COIL1", 0, 0, pas}, {2, "COIL2", 0, 1270, pas}, {3, "COM", 0, 508, sig},
+                        {4, "NO", 1270, 0, sig}, {5, "NC", 1270, 1270, sig}},
+                {{1, "1", 0, 0, sig}, {2, "2", 508, 0, sig}, {3, "3", 1016, 0, sig}},
+                dip28,
+                {{1, "1", 0, 0, pas}, {2, "2", 508, 0, pas}},
+        };
+        assertSpecs(expected, pins);
+    }
+
+    private static void assertSpecs(Object[][] expected, Object[][][] pins) {
         Map<String, BuiltInTemplates.TemplateSpec> byCode = new HashMap<>();
         for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
             byCode.put(spec.template.code, spec);
@@ -133,12 +184,20 @@ public class BuiltInTemplatesAndSeederTest {
     }
 
     @Test
-    public void databaseSeeder_addsOnlyTheFiveNewPartsToAnOldDatabase() {
-        // A phone that already has the first 16 templates (and projects that point to their ids).
+    public void databaseSeeder_addsOnlyTheMissingPartsToAnOldDatabase() {
+        // Phones that already have 21 or 16 templates (and projects that point to their ids).
+        assertSeedsMissing(PACK_2, 21, 8, 4 + 3 + 2 + 10 + 5 + 3 + 28 + 2);
+        Set<String> both = new HashSet<>(NEW_CODES);
+        both.addAll(PACK_2);
+        assertSeedsMissing(both, 16, 13, 11 + 57);
+    }
+
+    private static void assertSeedsMissing(Set<String> missing, int oldCount, int added,
+            int addedPins) {
         InMemoryTemplateDao dao = new InMemoryTemplateDao();
         Map<String, Long> oldIds = new HashMap<>();
         for (BuiltInTemplates.TemplateSpec spec : BuiltInTemplates.createAll()) {
-            if (NEW_CODES.contains(spec.template.code)) {
+            if (missing.contains(spec.template.code)) {
                 continue;
             }
             long id = dao.insertTemplate(spec.template);
@@ -148,22 +207,22 @@ public class BuiltInTemplatesAndSeederTest {
                         id, p.pinNumber, p.pinName, p.dxUnits, p.dyUnits, p.role));
             }
         }
-        assertEquals(16, dao.countTemplates());
+        assertEquals(oldCount, dao.countTemplates());
         int oldPins = dao.totalPinCount();
 
-        assertEquals(5, DatabaseSeeder.seedBuiltInTemplates(dao));
+        assertEquals(added, DatabaseSeeder.seedBuiltInTemplates(dao));
 
-        assertEquals(21, dao.countTemplates());
-        assertEquals("3 + 2 + 2 + 2 + 2 new pins", oldPins + 11, dao.totalPinCount());
+        assertEquals(29, dao.countTemplates());
+        assertEquals("new pins", oldPins + addedPins, dao.totalPinCount());
         for (Map.Entry<String, Long> e : oldIds.entrySet()) {
             assertEquals("old ids stay", (long) e.getValue(),
                     dao.getTemplateByCode(e.getKey()).id);
         }
-        for (String code : NEW_CODES) {
+        for (String code : missing) {
             assertNotNull(code, dao.getTemplateByCode(code));
         }
         assertEquals(0, DatabaseSeeder.seedBuiltInTemplates(dao));
-        assertEquals(21, dao.countTemplates());
+        assertEquals(29, dao.countTemplates());
     }
 
     @Test

@@ -143,7 +143,24 @@ public final class AssemblyPlanBuilder {
         if (PartTraits.isUprightDiode(cwp.template)) {
             return categoryGroup(ComponentCategory.LED);
         }
-        return categoryGroup(category(cwp));
+        ComponentCategory category = category(cwp);
+        return category == ComponentCategory.OTHER
+                ? heightGroup(cwp.component.bodyHeightUnits) : categoryGroup(category);
+    }
+
+    /**
+     * Group of an {@code OTHER} part, which can be a flat crystal or a tall relay: it joins the
+     * parts of about its height. An unknown height goes last.
+     */
+    private static int heightGroup(int bodyHeightUnits) {
+        if (bodyHeightUnits <= 0 || bodyHeightUnits > 860) {
+            return categoryGroup(ComponentCategory.OTHER);
+        }
+        if (bodyHeightUnits <= 400) {
+            return categoryGroup(ComponentCategory.IC);
+        }
+        return categoryGroup(bodyHeightUnits <= 650
+                ? ComponentCategory.CAPACITOR : ComponentCategory.LED);
     }
 
     /** Order of bottom-net steps: GND, POWER, HIGH_CURRENT, then everything else. */

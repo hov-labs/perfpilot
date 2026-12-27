@@ -153,6 +153,36 @@ public class AssemblyPlanBuilderTest {
     }
 
     @Test
+    public void otherPartsAreMountedByHeight() {
+        ProjectWithDetails d = new TestCircuits.Builder("K", BoardType.BROWN_PERFBOARD, 7000, 9000)
+                .part("K1", "5V", BuiltInTemplates.CODE_RELAY_SRD_5PIN)
+                .part("BZ1", "", BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM)
+                .part("DISP1", "", BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT)
+                .part("SW2", "", BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT)
+                .part("SW1", "", BuiltInTemplates.CODE_SWITCH_TACTILE_6MM)
+                .part("U1", "ATmega328P", BuiltInTemplates.CODE_IC_DIP_28)
+                .part("Y1", "16MHz", BuiltInTemplates.CODE_CRYSTAL_HC49S)
+                .part("LED1", "", BuiltInTemplates.CODE_LED_5MM_100MIL)
+                .part("R1", "1k", BuiltInTemplates.CODE_RES_AXIAL_400MIL)
+                .build();
+        for (ComponentWithPins c : d.components) {
+            c.component.isPlaced = true;
+        }
+        List<AssemblyStep> steps = AssemblyPlanBuilder.build(d);
+        assertEquals(Arrays.asList("R1", "Y1", "U1", "SW1", "SW2", "DISP1", "LED1", "BZ1", "K1"),
+                designators(steps));
+        for (AssemblyStep s : steps) {
+            if ("BZ1".equals(s.designator)) {
+                assertEquals(AssemblyStep.PolarityMark.PLUS, s.polarityMark);
+            } else if ("DISP1".equals(s.designator)) {
+                assertEquals(AssemblyStep.PolarityMark.PIN1, s.polarityMark);
+            } else if ("K1".equals(s.designator)) {
+                assertEquals(AssemblyStep.PolarityMark.NONE, s.polarityMark);
+            }
+        }
+    }
+
+    @Test
     public void emptyPlanWithoutPlacedParts() {
         ProjectWithDetails d = project(BoardType.BROWN_PERFBOARD);
         assertTrue(AssemblyPlanBuilder.build(d).isEmpty());

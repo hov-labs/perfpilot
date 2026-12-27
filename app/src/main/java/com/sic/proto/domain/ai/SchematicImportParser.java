@@ -4,12 +4,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.sic.proto.data.model.NetType;
+import com.sic.proto.data.seed.BuiltInTemplates;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -86,7 +88,14 @@ public final class SchematicImportParser {
         for (RawPart p : raw) {
             parts.add(part(p, notes));
         }
-        List<ImportedSchematic.Net> nets = nets(rawNets, parts, index, notes);
+        Set<Integer> twoPinButtons = new HashSet<>();
+        for (int i = 0; i < raw.size(); i++) {
+            if (raw.get(i).maxPin == 2 && BuiltInTemplates.CODE_SWITCH_TACTILE_6MM.equals(
+                    parts.get(i).templateCode)) {
+                twoPinButtons.add(i);
+            }
+        }
+        List<ImportedSchematic.Net> nets = nets(rawNets, parts, index, twoPinButtons, notes);
         return new ImportedSchematic(
                 clip(MiniJson.string(MiniJson.get(root, "circuitName")), MAX_NAME_CHARS),
                 parts, nets, notes.build());
@@ -161,7 +170,7 @@ public final class SchematicImportParser {
     @NonNull
     private static List<ImportedSchematic.Net> nets(@NonNull List<?> rawNets,
             @NonNull List<ImportedSchematic.Part> parts, @NonNull Map<String, Integer> index,
-            @NonNull Notes notes) {
+            @NonNull Set<Integer> twoPinButtons, @NonNull Notes notes) {
         // Net names are compared without case; the same name twice is one electrical net.
         Map<String, String> names = new LinkedHashMap<>();
         Map<String, NetType> types = new HashMap<>();
@@ -188,8 +197,8 @@ public final class SchematicImportParser {
                 types.put(k, netType(MiniJson.string(MiniJson.get(net, "type")), name));
                 pins.put(k, new ArrayList<>());
             }
-            addPins(MiniJson.list(MiniJson.get(net, "pins")), k, parts, index, pinOwner,
-                    pins.get(k), notes);
+            addPins(MiniJson.list(MiniJson.get(net, "pins")), k, parts, index,
+                    twoPinButtons, pinOwner, pins.get(k), notes);
         }
         List<ImportedSchematic.Net> out = new ArrayList<>();
         for (Map.Entry<String, String> e : names.entrySet()) {
@@ -205,7 +214,8 @@ public final class SchematicImportParser {
 
     private static void addPins(@NonNull List<?> refs, @NonNull String netKey,
             @NonNull List<ImportedSchematic.Part> parts, @NonNull Map<String, Integer> index,
-            @NonNull Map<String, String> pinOwner, @NonNull List<ImportedSchematic.Pin> out,
+            @NonNull Set<Integer> twoPinButtons, @NonNull Map<String, String> pinOwner,
+            @NonNull List<ImportedSchematic.Pin> out,
             @NonNull Notes notes) {
         for (Object ref : refs) {
             if (out.size() >= MAX_PINS_PER_NET) {
@@ -219,6 +229,10 @@ public final class SchematicImportParser {
             if (pin == 0) {
                 notes.add(ImportNote.Code.UNKNOWN_PINS, text.isEmpty() ? "?" : text);
                 continue;
+            }
+            if (pin == 2 && twoPinButtons.contains(part)) {
+                // Pins 1 and 2 of a tactile button are one contact; the other one is 3-4.
+                pin = 3;
             }
             String pinKey = part + ":" + pin;
             String owner = pinOwner.get(pinKey);

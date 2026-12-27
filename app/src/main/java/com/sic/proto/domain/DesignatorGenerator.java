@@ -61,6 +61,17 @@ public final class DesignatorGenerator {
                 return "ZD";
             case BuiltInTemplates.CODE_LED_IR_TX_5MM:
                 return "LED";
+            case BuiltInTemplates.CODE_SWITCH_TACTILE_6MM:
+            case BuiltInTemplates.CODE_SWITCH_SLIDE_SPDT:
+                return "SW";
+            case BuiltInTemplates.CODE_BUZZER_ACTIVE_12MM:
+                return "BZ";
+            case BuiltInTemplates.CODE_DISPLAY_7SEG_1DIGIT:
+                return "DISP";
+            case BuiltInTemplates.CODE_RELAY_SRD_5PIN:
+                return "K";
+            case BuiltInTemplates.CODE_CRYSTAL_HC49S:
+                return "Y";
             default:
                 return prefixFor(template.category);
         }

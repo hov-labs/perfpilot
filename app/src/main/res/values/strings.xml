@@ -143,6 +143,7 @@
     <string name="filter_transistors">Transistors</string>
     <string name="filter_ics">ICs</string>
     <string name="filter_connectors">Connectors</string>
+    <string name="filter_other">Other</string>
     <string name="components_empty">No parts in the project yet. Add them from the library.</string>
     <string name="dialog_add_part_title">Add part</string>
     <string name="dialog_edit_part_title">Edit part</string>

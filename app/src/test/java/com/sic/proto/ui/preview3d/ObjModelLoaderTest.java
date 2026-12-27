@@ -43,7 +43,7 @@ public class ObjModelLoaderTest {
         File dir = modelsDir();
         ObjModelCache cache = ObjModelCache.forDirectory(dir);
         List<BuiltInTemplates.TemplateSpec> specs = BuiltInTemplates.createAll();
-        assertEquals(21, specs.size());
+        assertEquals(29, specs.size());
         for (BuiltInTemplates.TemplateSpec spec : specs) {
             String code = spec.template.code;
             assertTrue(code + ".obj", new File(dir, code + ".obj").isFile());
@@ -83,7 +83,7 @@ public class ObjModelLoaderTest {
             assertEquals(code + " lead count", spec.pins.size(), m.leadCount());
             assertTrue(code + " leads on pins", m.matchesPins(offsets, 0.02f));
         }
-        assertEquals(21, cache.size());
+        assertEquals(29, cache.size());
     }
 
     @Test
